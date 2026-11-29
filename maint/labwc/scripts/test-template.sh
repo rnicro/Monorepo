@@ -11,9 +11,14 @@ grep -Eq '^version=0\.20\.3$' "$template"
 grep -Eq '^revision=[0-9]+$' "$template"
 grep -Fq 'build_style=meson' "$template"
 grep -Fq 'wlroots0.20-devel' "$template"
-grep -Fq 'xorg-server-xwayland' "$template"
+grep -Fq -- '-Dxwayland=disabled' "$template"
+if grep -Eq 'xorg-server-xwayland|xwayland=enabled' "$template"; then
+    echo "labwc must not enable or depend on Xwayland" >&2
+    exit 1
+fi
 grep -Fq -- '-Dsystemd-session=disabled' "$template"
 grep -Fq 'archs="x86_64-musl"' "$template"
+grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
 [ "${#checksum}" -eq 64 ] || {

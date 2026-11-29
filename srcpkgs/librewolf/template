@@ -1,7 +1,7 @@
 # Template file for 'librewolf'
 pkgname=librewolf
 version=161.0
-revision=7
+revision=8
 _rev=1
 wrksrc=${pkgname}-${version}-${_rev}
 build_helper="rust"
@@ -30,12 +30,13 @@ makedepends="nss-devel libjpeg-turbo-devel gtk+3-devel
  pixman-devel libevent-devel libnotify-devel libwebp-devel
  libXrender-devel libXcomposite-devel libSM-devel libXt-devel rust-std
  libXdamage-devel freetype-devel $(vopt_if wasi wasi-sdk)
- $(vopt_if alsa alsa-lib-devel) $(vopt_if dbus dbus-glib-devel)
+ $(vopt_if dbus dbus-glib-devel)
  $(vopt_if pulseaudio pulseaudio-devel)"
-depends="nss>=3.129 nspr>=4.39 desktop-file-utils hicolor-icon-theme pciutils libavcodec6"
+depends="nss>=3.129 nspr>=4.39 desktop-file-utils hicolor-icon-theme pciutils libavcodec6 pipewire"
 
-build_options="alsa dbus pulseaudio lto pgo clang wasi debug"
-build_options_default="alsa dbus pulseaudio lto clang wasi pgo"
+build_options="dbus pulseaudio lto pgo clang wasi debug"
+build_options_default="dbus pulseaudio lto clang wasi"
+desc_option_pulseaudio="Enable the PulseAudio protocol client used by PipeWire's pipewire-pulse service"
 
 desc_option_lto="Enable Link Time Optimization"
 desc_option_pgo="Enable Profile-guided Optimization"
@@ -259,7 +260,6 @@ do_build() {
 	ac_add_options $(vopt_enable dbus)
 	ac_add_options $(vopt_enable dbus necko-wifi)
 	ac_add_options --disable-audio-backends
-	ac_add_options $(vopt_enable alsa)
 	ac_add_options $(vopt_enable pulseaudio)
 	ac_add_options --enable-default-toolkit=cairo-gtk3-wayland
 
@@ -448,5 +448,5 @@ do_install() {
 
 	ln -sf librewolf ${DESTDIR}/usr/lib/librewolf/librewolf-bin
 
-	ln -sf librewolf ${DESTDIR}/usr/bin/librewolf-wayland
+	vinstall ${FILESDIR}/librewolf-wayland 755 usr/bin
 }

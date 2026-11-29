@@ -1,0 +1,5 @@
+#!/bin/sh
+# Run LibreWolf through GTK's Wayland backend, without X11 fallback.
+export MOZ_ENABLE_WAYLAND=1
+export GDK_BACKEND=wayland
+exec /usr/bin/librewolf "$@"
