@@ -52,12 +52,69 @@ jobs:
       group: validate-${{ github.workflow }}-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
+    env:
+      XBPS_TARGET_ARCH: x86_64-musl
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Check out upstream Void build tools
+        uses: actions/checkout@v7
+        with:
+          repository: void-linux/void-packages
+          ref: master
+          path: void-packages
+          persist-credentials: false
+
+      - name: Record the Void source revision
+        id: void-revision
+        working-directory: void-packages
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore shared xbps-static cache
+        id: xbps-static-cache
+        uses: actions/cache@v6
+        with:
+          path: /opt/xbps
+          key: xbps-static-${{ runner.os }}-x86_64-musl-v1
+
+      - name: Download xbps-static on cache miss
+        if: steps.xbps-static-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/xbps
+          curl --fail --location --retry 5 --retry-all-errors \\
+            --connect-timeout 30 --max-time 300 \\
+            --output /tmp/xbps-static.tar.xz \\
+            https://repo-default.voidlinux.org/static/xbps-static-latest.x86_64-musl.tar.xz
+          tar -xJf /tmp/xbps-static.tar.xz -C /opt/xbps
+          rm -f /tmp/xbps-static.tar.xz
+
+      - name: Add cached xbps tools to PATH
+        run: |
+          test -x /opt/xbps/usr/bin/xbps-install
+          echo "/opt/xbps/usr/bin" >> "$GITHUB_PATH"
+
+      - name: Allow rootless xbps-src user namespaces
+        run: |
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      # Refresh cached binary packages before any selected package is built.
+      - name: Restore shared XBPS package and compiler caches
+        uses: actions/cache@v6
+        with:
+          path: |
+            void-packages/hostdir/repocache-*
+            void-packages/hostdir/binpkgs
+            void-packages/hostdir/ccache
+          key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-updates
+          restore-keys: |
+            xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
 
       - name: Check shell syntax
         shell: bash
@@ -114,6 +171,12 @@ jobs:
           bash maint/test-package-metadata.sh
           bash maint/test-check-updates.sh
           git diff --check
+
+      - name: Check upstream releases and refresh build dependency cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash maint/check-updates.sh --download-cache "$GITHUB_WORKSPACE/void-packages" | tee update-report.txt
 
   build:
     name: Build ${{ matrix.package }}
@@ -248,3 +311,72 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  publish:
+    name: Publish public XBPS release
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.build.result == 'success' }}
+    needs: [validate, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all compiled package artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: "*-x86_64-musl"
+          path: release-downloads
+          merge-multiple: false
+
+      - name: Collect unique XBPS packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          while IFS= read -r -d '' file; do
+            name="${file##*/}"
+            destination="release-assets/$name"
+            if [[ -e "$destination" ]]; then
+              if ! cmp -s -- "$file" "$destination"; then
+                echo "Conflicting compiled packages have the same filename: $name" >&2
+                exit 1
+              fi
+              continue
+            fi
+            cp -- "$file" "$destination"
+          done < <(find release-downloads -type f -name '*.xbps' -print0)
+
+          count="$(find release-assets -maxdepth 1 -type f -name '*.xbps' | wc -l | tr -d ' ')"
+          if [[ "$count" -eq 0 ]]; then
+            echo "No XBPS packages were found in the build artifacts." >&2
+            exit 1
+          fi
+          echo "Publishing $count unique XBPS package(s):"
+          find release-assets -maxdepth 1 -type f -name '*.xbps' -printf '%f\\n' | sort
+
+      - name: Write release instructions
+        run: |
+          cat > release-notes.md <<'EOF'
+          Automated x86_64-musl package build.
+
+          These packages are built for the Intel Skylake target profile. Packages
+          using Skylake compiler flags are not generic x86_64 binaries.
+
+          Install an individual package on a compatible Void Linux system with:
+
+          `sudo xbps-install ./package-file.xbps`
+
+          For linux7.3, install the kernel and linux7.3-headers packages from
+          this same release. Keep a known-working kernel installed until the
+          updated kernel has booted and its hardware functions are verified.
+          EOF
+
+      - name: Publish packages to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: xbps-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: "Void XBPS packages build ${{ github.run_number }}"
+          body_path: release-notes.md
+          files: release-assets/*.xbps
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
