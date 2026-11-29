@@ -115,6 +115,8 @@ do_configure() {
 
 do_build() {
 	local arch _args
+	# objtool needs significant per-process memory; avoid runner OOM failures.
+	local makejobs="-j2"
 
 	case "$XBPS_TARGET_MACHINE" in
 		i686*) _args="bzImage modules"; arch=i386;;
