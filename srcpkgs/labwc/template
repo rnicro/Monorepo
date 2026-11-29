@@ -1,13 +1,19 @@
 # Template file for 'labwc'
 pkgname=labwc
 version=0.20.3
-revision=1
+revision=2
 build_style=meson
-configure_args="-Dsystemd-session=disabled"
-hostmakedepends="gettext pkg-config scdoc wayland-devel"
-makedepends="cairo-devel glib-devel libpng-devel librsvg-devel libsfdo-devel
- libxml2-devel pango-devel wlroots0.20-devel xorg-server-xwayland"
-depends="xorg-server-xwayland virtual?font:sans-serif"
+configure_args="-Dsystemd-session=disabled
+ -Dxwayland=disabled
+ -Dicon=disabled
+ -Dsvg=disabled
+ -Dnls=disabled
+ -Dlabnag=disabled
+ -Dman-pages=enabled"
+hostmakedepends="pkg-config scdoc wayland-devel"
+makedepends="cairo-devel glib-devel libpng-devel libxml2-devel
+ pango-devel wlroots0.20-devel"
+depends="virtual?font:sans-serif"
 short_desc="Wayland window-stacking compositor"
 maintainer="rnicro <nocontact@nomail.org>"
 license="GPL-2.0-or-later"
