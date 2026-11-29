@@ -40,6 +40,11 @@ fi
 
 cd "$repo_root"
 
+# Make ccache part of every xbps-src build, including local invocations.
+export XBPS_CCACHE=1
+mkdir -p -- "$void_packages/hostdir/ccache"
+printf 'Using shared ccache directory: %s\n' "$void_packages/hostdir/ccache"
+
 # Keep validation and preparation beside the package so local and CI builds agree.
 bash "maint/$package/scripts/test-template.sh"
 

@@ -20,6 +20,11 @@ cat > "$void_packages/xbps-src" <<'XBPS_SRC'
 #!/usr/bin/env bash
 set -euo pipefail
 
+[[ "${XBPS_CCACHE:-}" == "1" ]] || {
+  echo "XBPS_CCACHE must be enabled for every package build" >&2
+  exit 65
+}
+
 case "$*" in
   "-A x86_64-musl binary-bootstrap")
     mkdir -p hostdir/binpkgs
