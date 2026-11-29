@@ -28,7 +28,7 @@ See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the har
 
 ## Build with GitHub Actions
 
-Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Pushes and pull requests run the validation suite automatically. Successful builds upload ordinary `.xbps` files as workflow artifacts; there is no signed repository or release publisher. Download the artifact from the completed workflow run. Artifacts are retained for 14 days.
+Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Pushes and pull requests run the validation suite automatically. Package builds run one at a time so each package can restore the shared cache updated by the previous build. The shared cache includes downloaded binary dependencies (including GCC), locally built XBPS packages, and ccache compiler objects. Every successful package job uploads its requested `.xbps` outputs plus the locally compiled XBPS repository packages as a workflow artifact; there is no signed repository or release publisher. Artifacts are retained for 14 days.
 
 To install a downloaded package on a compatible Void Linux system:
 

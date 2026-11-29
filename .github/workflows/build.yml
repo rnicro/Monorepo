@@ -110,6 +110,7 @@ jobs:
             test -s "srcpkgs/$package/README.$package.md"
             test -s "srcpkgs/$package/template"
           done
+          bash maint/test-workflow-cache.sh
           git diff --check
 
   build:
@@ -118,7 +119,8 @@ jobs:
     needs: validate
     strategy:
       fail-fast: false
-      max-parallel: 2
+      # Each job saves the updated shared package cache before the next package restores it.
+      max-parallel: 1
       matrix:
         package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","noctalia","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
     concurrency:
@@ -128,6 +130,7 @@ jobs:
     timeout-minutes: 360
     env:
       XBPS_TARGET_ARCH: x86_64-musl
+      XBPS_CCACHE: "1"
     steps:
       - name: Check out this package collection
         uses: actions/checkout@v7
@@ -189,16 +192,20 @@ jobs:
           restore-keys: |
             xbps-sources-${{ runner.os }}-${{ matrix.package }}-
 
-      # Cross-package fallback reuses build dependencies for the same Void revision and ABI.
-      # Package/run-specific keys let concurrent matrix jobs save independently.
-      - name: Restore Void binary-package cache
+      # Cache downloaded binary packages (for example gcc), local XBPS builds, and compiler objects.
+      # The broad restore prefix is shared by every package. Serial matrix jobs let each completed
+      # job save its additions before the next package starts, so all package builds reuse the cache.
+      - name: Restore shared XBPS package and compiler caches
+        id: xbps-shared-cache
         uses: actions/cache@v6
         with:
-          path: void-packages/hostdir/binpkgs
-          key: xbps-binpkgs-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-${{ github.run_id }}
+          path: |
+            void-packages/hostdir/repocache-*
+            void-packages/hostdir/binpkgs
+            void-packages/hostdir/ccache
+          key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-${{ matrix.package }}
           restore-keys: |
-            xbps-binpkgs-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-
-            xbps-binpkgs-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
+            xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
 
       # Velotype uses Cargo's registry. Velotype's cache also contains sccache data.
       - name: Restore Rust build cache
@@ -228,11 +235,14 @@ jobs:
           PACKAGE: ${{ matrix.package }}
         run: bash maint/build-package.sh "$PACKAGE" "$GITHUB_WORKSPACE/void-packages"
 
-      - name: Upload XBPS package artifact
+      # Upload the requested package(s) and all locally compiled XBPS repository packages.
+      - name: Upload compiled XBPS packages
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.package }}-x86_64-musl
-          path: dist/*.xbps
+          path: |
+            dist/*.xbps
+            void-packages/hostdir/binpkgs/**/*.xbps
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

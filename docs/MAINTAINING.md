@@ -37,9 +37,12 @@ The single `.github/workflows/build.yml` workflow validates every package on pus
 The build workflow maintains these caches:
 
 - **Static xbps tools:** one stable cache key for all packages, at `/opt/xbps`. Only a cache miss downloads and extracts `xbps-static`. Bump the `xbps-static` cache-key version in the shared workflow when intentionally refreshing the cached toolchain.
-- **Void build dependencies:** binary packages are cached per package for the exact Void `master` commit and target architecture. Restore keys also allow reuse across packages built against that same Void commit and target ABI; a different Void commit gets a separate cache.
+- **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. This is the important download cache: it is restored before bootstrap/build and reused for every package.
+- **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
+- **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
+- **Shared cache ordering:** the package matrix is deliberately limited to one concurrent job. Each job saves a unique cache snapshot with a common restore prefix before the next package starts, so later package jobs can see binary downloads and compiled outputs created earlier in the same run. Cache keys include the exact Void `master` commit and target architecture so an incompatible package set is not reused.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
-- **Rust caches:** Velotype uses the Cargo registry cache; its sccache data is included in that cache. LibreWolf's sccache/PGO data is cached separately.
+- **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
 On Ubuntu 24.04 GitHub-hosted runners, the shared build workflow temporarily relaxes AppArmor's unprivileged-user-namespace restriction because `xbps-src` requires rootless namespaces for its build chroot. This setting applies only to that ephemeral runner job, not to the installed Void system.
 
