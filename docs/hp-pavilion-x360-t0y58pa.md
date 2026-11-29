@@ -19,10 +19,7 @@ not a claim that the packages have already been tested on the physical laptop.
 | Pointer | Synaptics PS/2 touchpad | PS/2 Synaptics driver |
 | Platform | HP WMI, Intel virtual buttons and lid switch | HP/platform input and sensor support |
 
-The report lists the SATA AHCI controller but does not identify a disk model,
-capacity or filesystem. The optional aria2 `hp-pavilion-hdd-ext4.conf` example
-must therefore only be used after confirming that the download destination
-really is on ext4; the lshw report alone does not establish that.
+The supplied hardware report identifies the SATA AHCI controller but does not include the disk model or filesystem. You have confirmed that this system has a mechanical HDD and an ext4 root partition, so this profile applies HDD-specific I/O scheduling and ext4 settings.
 
 ## Package selection
 
@@ -46,6 +43,47 @@ really is on ext4; the lshw report alone does not establish that.
 The recipes are limited to `x86_64-musl`. Any binary using
 `-march=skylake` requires a Skylake-compatible or newer Intel CPU; it is not
 a generic x86_64 build.
+
+## HDD and ext4 tuning
+
+The kernel package installs a udev rule that selects the built-in BFQ scheduler only for rotational SATA `sd*` disks. BFQ favors desktop responsiveness during background I/O rather than absolute peak throughput. Verify it after boot:
+
+```sh
+cat /sys/block/sda/queue/rotational
+cat /sys/block/sda/queue/scheduler
+```
+
+Use the actual whole-disk name if it is not `sda`. The first command should report `1` for rotational media; the scheduler list should show `[bfq]`. The rule does not select BFQ for SSDs.
+
+For the ext4 root entry in `/etc/fstab`, append `lazytime` to its existing mount options; preserve the UUID, filesystem type and dump/pass fields. This reduces inode timestamp writes. Following an unclean power loss, on-disk timestamps can lag in-memory timestamps by up to 24 hours. Keep ext4's ordered data mode and write barriers enabled. Do not use `nobarrier`, `data=writeback` or a long `commit=` interval just for benchmark scores.
+
+The aria2 profile in `examples/aria2/hp-pavilion-hdd-ext4.conf` uses ext4 `falloc`, modest parallelism and a 32 MiB shared cache to reduce allocation stalls and competing disk seeks. Copy it to `~/.config/aria2/aria2.conf` or merge its settings into the existing configuration.
+
+## 4 GiB memory tuning with zram
+
+The custom kernel enables the LZ4 zram module. Install Void's `zramen` package, apply the included service configuration and enable it:
+
+```sh
+sudo xbps-install -S zramen
+sudo cp examples/hp-pavilion/zramen.conf /etc/sv/zramen/conf
+sudo ln -s /etc/sv/zramen /var/service/
+```
+
+This creates a zram swap device with a 2 GiB virtual-size cap, using LZ4 to keep compression overhead low on the dual-core CPU. zram allocates physical memory on demand; the full 2 GiB is not reserved at boot. If a disk swap area already exists, keep it as the lower-priority fallback; zramen sets zram priority to 32767.
+
+Only after confirming zram is active, install the matching VM tuning:
+
+```sh
+sudo install -Dm644 examples/hp-pavilion/99-vm-tuning.conf \
+  /etc/sysctl.d/99-hp-pavilion-vm.conf
+sudo sysctl -p /etc/sysctl.d/99-hp-pavilion-vm.conf
+```
+
+For persistence with Void's runit init, add `sysctl --system` to the existing `/etc/rc.local` (do not overwrite other commands). Verify after reboot with `swapon --show`, `zramctl` and `sysctl vm.swappiness vm.page-cluster`. The swappiness value of 180 is specifically for the fast zram tier; do not apply it without active zram.
+
+## Wayland session startup
+
+Copy `examples/labwc/autostart` to `~/.config/labwc/autostart` and make it executable. Use it only if PipeWire and Noctalia are not already started by another session autostart mechanism. Start labwc with a user D-Bus session and a valid `XDG_RUNTIME_DIR`.
 
 ## PipeWire session setup
 
@@ -84,7 +122,7 @@ utilities as needed:
 ```sh
 sudo xbps-install -S linux7.3 linux7.3-headers linux-firmware \
   linux-firmware-intel labwc noctalia tofi librewolf brightnessctl \
-  wlsunset aria2 velotype pipewire
+  wlsunset aria2 velotype pipewire zramen
 ```
 
 Keep a known-working kernel installed until the new kernel has booted and

@@ -24,7 +24,7 @@ All recipes target `x86_64-musl`. Packages using `-march=skylake` require an Int
 
 The application set is built around the HP Pavilion x360 T0Y58PA: Intel Skylake Core i3-6100U, 4 GiB DDR3, Intel HD Graphics 520, Intel Wireless 3165, Realtek RTL810xE Ethernet, Intel HDA audio, and ELAN touch input. Wayland applications use labwc, Noctalia, tofi, wlsunset and the Wayland-only Velotype build. Audio-capable desktop applications are configured for PipeWire; LibreWolf uses PipeWire's PulseAudio-protocol compatibility service rather than a PulseAudio sound server.
 
-See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the hardware mapping, package choices and PipeWire session setup.
+See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the hardware mapping, BFQ/HDD and ext4 tuning, zram profile, package choices and PipeWire session setup.
 
 ## Build with GitHub Actions
 
