@@ -32,6 +32,10 @@ case "$*" in
     ;;
   "-A x86_64-musl pkg brightnessctl")
     test -f hostdir/bootstrap-complete
+    if [[ "${XBPS_TEST_FAIL_PACKAGE:-}" == brightnessctl ]]; then
+      echo "simulated package build failure" >&2
+      exit 77
+    fi
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
     output="hostdir/binpkgs/brightnessctl-${version}_${revision}.x86_64-musl.xbps"
@@ -68,6 +72,19 @@ brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.x86_64-musl.x
 [[ -f "$void_packages/hostdir/bootstrap-complete" ]]
 [[ -s "$brightnessctl_file" ]]
 grep -Fq 'mock package for brightnessctl' "$brightnessctl_file"
+
+# A failed retry must remove an earlier package file before attempting the build.
+printf '%s\n' 'stale package from an earlier run' > "$brightnessctl_file"
+export XBPS_TEST_FAIL_PACKAGE=brightnessctl
+if bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"; then
+  echo "the simulated package failure unexpectedly succeeded" >&2
+  exit 1
+fi
+unset XBPS_TEST_FAIL_PACKAGE
+[[ ! -e "$brightnessctl_file" ]] || {
+  echo "stale XBPS output survived a failed build attempt" >&2
+  exit 1
+}
 
 # The kernel recipe emits two versioned packages; both must reach the artifact directory.
 bash "$repo_root/maint/build-package.sh" linux7.3 "$void_packages"
