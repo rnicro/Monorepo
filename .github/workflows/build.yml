@@ -303,34 +303,60 @@ jobs:
       # Publish only this matrix package's current outputs (including kernel headers),
       # not stale package versions retained in the shared local repository cache.
       - name: Upload compiled XBPS packages
+        if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.package }}-x86_64-musl
           path: dist/*.xbps
-          if-no-files-found: error
+          if-no-files-found: ignore
           compression-level: 0
           retention-days: 14
 
   publish:
-    name: Publish public XBPS release
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.build.result == 'success' }}
+    name: Publish available XBPS packages
+    # Successful matrix legs remain publishable when another package fails.
+    # Skip cancelled runs and runs whose validation did not pass.
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.validate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
     needs: [validate, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - name: Download all compiled package artifacts
+      - name: Download all available package artifacts
         uses: actions/download-artifact@v7
         with:
           pattern: "*-x86_64-musl"
           path: release-downloads
           merge-multiple: false
+        # All selected builds may fail; in that case there is nothing to download.
+        continue-on-error: true
 
       - name: Collect unique XBPS packages
+        id: collect
         shell: bash
+        env:
+          PACKAGE_SELECTION: ${{ inputs.package }}
         run: |
           set -euo pipefail
-          mkdir -p release-assets
+          mkdir -p release-downloads release-assets
+
+          if [[ "$PACKAGE_SELECTION" == "all" ]]; then
+            expected_packages=(aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset)
+          else
+            expected_packages=("$PACKAGE_SELECTION")
+          fi
+
+          built_packages=()
+          missing_packages=()
+          for package in "${expected_packages[@]}"; do
+            artifact_dir="release-downloads/${package}-x86_64-musl"
+            if [[ -d "$artifact_dir" ]] && find "$artifact_dir" -type f -name '*.xbps' -print -quit | grep -q .; then
+              built_packages+=("$package")
+            else
+              missing_packages+=("$package")
+            fi
+          done
+
           while IFS= read -r -d '' file; do
             name="${file##*/}"
             destination="release-assets/$name"
@@ -345,31 +371,57 @@ jobs:
           done < <(find release-downloads -type f -name '*.xbps' -print0)
 
           count="$(find release-assets -maxdepth 1 -type f -name '*.xbps' | wc -l | tr -d ' ')"
+          echo "built_packages=${built_packages[*]}" >> "$GITHUB_OUTPUT"
+          echo "missing_packages=${missing_packages[*]}" >> "$GITHUB_OUTPUT"
           if [[ "$count" -eq 0 ]]; then
-            echo "No XBPS packages were found in the build artifacts." >&2
-            exit 1
+            echo "has_packages=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No selected package produced an XBPS artifact; no release will be created."
+            exit 0
           fi
+
+          echo "has_packages=true" >> "$GITHUB_OUTPUT"
           echo "Publishing $count unique XBPS package(s):"
           find release-assets -maxdepth 1 -type f -name '*.xbps' -printf '%f\\n' | sort
+          echo "Package jobs with artifacts: ${built_packages[*]}"
+          if (("${#missing_packages[@]}" > 0)); then
+            echo "::warning::No artifact was uploaded for: ${missing_packages[*]}"
+          fi
 
       - name: Write release instructions
+        if: steps.collect.outputs.has_packages == 'true'
+        env:
+          BUILT_PACKAGES: ${{ steps.collect.outputs.built_packages }}
+          MISSING_PACKAGES: ${{ steps.collect.outputs.missing_packages }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          cat > release-notes.md <<'EOF'
-          Automated x86_64-musl package build.
+          {
+            echo "Automated x86_64-musl package build for the Intel Skylake target profile."
+            echo
+            echo "Packages with uploaded build artifacts: ${BUILT_PACKAGES:-none}."
+            if [[ "$BUILD_RESULT" != "success" || -n "$MISSING_PACKAGES" ]]; then
+              echo
+              echo "**Partial build.** The workflow matrix reported ${BUILD_RESULT}."
+              if [[ -n "$MISSING_PACKAGES" ]]; then
+                echo "No artifact was available for: ${MISSING_PACKAGES}."
+              else
+                echo "A package job failed after producing an artifact; inspect the workflow logs for details."
+              fi
+              echo "Only packages with uploaded artifacts are included in this release."
+            fi
+            echo
+            echo "Packages using Skylake compiler flags are not generic x86_64 binaries."
+            echo
+            echo "Install an individual package on a compatible Void Linux system with:"
+            echo
+            echo "sudo xbps-install ./package-file.xbps"
+            echo
+            echo "For linux7.3, install the kernel and linux7.3-headers packages from"
+            echo "this same release. Keep a known-working kernel installed until the"
+            echo "updated kernel has booted and its hardware functions are verified."
+          } > release-notes.md
 
-          These packages are built for the Intel Skylake target profile. Packages
-          using Skylake compiler flags are not generic x86_64 binaries.
-
-          Install an individual package on a compatible Void Linux system with:
-
-          `sudo xbps-install ./package-file.xbps`
-
-          For linux7.3, install the kernel and linux7.3-headers packages from
-          this same release. Keep a known-working kernel installed until the
-          updated kernel has booted and its hardware functions are verified.
-          EOF
-
-      - name: Publish packages to GitHub Releases
+      - name: Publish available packages to GitHub Releases
+        if: steps.collect.outputs.has_packages == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: xbps-build-${{ github.run_number }}-${{ github.run_attempt }}
