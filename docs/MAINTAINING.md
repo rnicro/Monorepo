@@ -32,7 +32,7 @@ The recipes target `x86_64-musl`. Where `-march=skylake` is set, the result requ
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` validates every package on pushes and pull requests. Its manual dispatch can build one selected package or all packages in a matrix; selecting `none` runs validation only. `.github/workflows/check-updates.yml` runs daily and on demand to check all upstream source versions and refresh/download binary-dependency updates into the shared cache.
+`.github/workflows/build.yml` checks upstream releases and refreshes/downloads binary dependencies during **Validate package sources** on every push, pull request or manual run. Its manual dispatch can build one selected package or all packages in a matrix; selecting `none` runs validation only. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases. The separate `.github/workflows/check-updates.yml` workflow is retained for daily and manual update checks independent of builds.
 
 The build workflow maintains these caches:
 
@@ -40,7 +40,7 @@ The build workflow maintains these caches:
 - **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` refreshes the build chroot's remote repository indexes with `xbps-install -Sy`, previews upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
 - **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
-- **Shared cache ordering:** the package matrix is deliberately limited to one concurrent job. Each job saves a unique cache snapshot with a common restore prefix before the next package starts, so later package jobs can see binary downloads and compiled outputs created earlier in the same run. The scheduled update workflow uses the same cache paths and compatible cache-key prefix. Keys include the exact Void `master` commit and target architecture so an incompatible package set is not reused.
+- **Shared cache ordering:** the validation job refreshes repository indexes and pre-downloads available binary upgrades into a unique cache snapshot before the package matrix begins. The package matrix is limited to one concurrent job; each job saves another snapshot with the same restore prefix before the next package starts. The separate scheduled updater uses the same cache paths and compatible cache-key prefix. Keys include the exact Void `master` commit and target architecture.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
@@ -74,4 +74,11 @@ To pre-download available binary package upgrades into the shared `repocache` wi
 bash maint/check-updates.sh --download-cache ../void-packages
 ```
 
-The scheduled GitHub Actions workflow runs this mode daily and stores the refreshed cache for subsequent package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
+The build workflow runs this mode during validation before package builds. The separate scheduled GitHub Actions workflow also runs it daily and on demand, preserving an independent update path. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
+
+
+## Public package downloads
+
+The manual **Build Void packages** workflow publishes a GitHub Release after all selected package builds succeed. Each release is a pre-release with a unique build tag and contains the unique `.xbps` package files collected from the per-package build artifacts. Duplicate filenames are included once; conflicting files with the same package filename stop publication instead of silently replacing one another.
+
+Download the files from the repository's **Releases** page. For an installation, use `sudo xbps-install ./package-file.xbps` on a compatible Void Linux `x86_64-musl` system. These are standalone package files, not a signed XBPS repository; dependencies still need to be available from configured Void repositories or supplied as package files. Kernel and headers outputs should be installed together. The publishing job needs `contents: write` permission; other workflow jobs remain read-only.

@@ -28,9 +28,9 @@ See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the har
 
 ## Build with GitHub Actions
 
-Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Pushes and pull requests run the validation suite automatically. Package builds run one at a time so each package can restore the shared cache updated by the previous build. The shared cache includes downloaded binary dependencies (including GCC), locally built XBPS packages, and ccache compiler objects. Every successful package job uploads its requested `.xbps` outputs plus the locally compiled XBPS repository packages as a workflow artifact; there is no signed repository or release publisher. Artifacts are retained for 14 days.
+Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Every run checks upstream package versions and refreshes/downloads available binary dependencies during **Validate package sources**, before any build starts. Pushes and pull requests also run these checks. Package builds run one at a time so each package can restore the shared cache updated during validation and by earlier builds. Successful manual builds publish compiled `.xbps` files as a public GitHub Release pre-release; the same files are attached to the Actions run for 14 days.
 
-The separate **Check package and build-cache updates** workflow runs daily and on demand. It checks upstream versions for all nine source packages, refreshes the build chroot's XBPS indexes, reports available binary-package upgrades, and downloads newer dependency packages into the shared cache without installing them into the build chroot.
+The separate **Check package and build-cache updates** workflow is retained for daily scheduled checks and manual runs. It performs the same upstream-version and binary-cache refresh independently of a package build.
 
 To install a downloaded package on a compatible Void Linux system:
 
@@ -58,8 +58,8 @@ Replace `tofi` with the required package name. The same helper is used by CI. It
 - `srcpkgs/<package>/`: full XBPS template, package files, patches, config and package guide.
 - `maint/build-package.sh`: shared local and CI build entry point.
 - `maint/<package>/scripts/`: package validation and source preparation helpers.
-- `.github/workflows/build.yml`: package validation and manual package-build workflow.
-- `.github/workflows/check-updates.yml`: scheduled/manual upstream release and cached binary-dependency update checker.
+- `.github/workflows/build.yml`: validation, pre-build updates, package builds and public release publishing.
+- `.github/workflows/check-updates.yml`: separate scheduled/manual updater (retained).
 - `examples/<package>/`: optional runtime configuration examples.
 - `docs/MAINTAINING.md`: maintenance and cache policy.
 
