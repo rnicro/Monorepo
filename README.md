@@ -13,10 +13,8 @@ An XBPS source-package collection for Void Linux. The recipes are maintained in 
 | [labwc](srcpkgs/labwc/) | Stacking Wayland compositor; wlroots 0.20 | [README](srcpkgs/labwc/README.labwc.md) |
 | [librewolf](srcpkgs/librewolf/) | Native Wayland browser build | [README](srcpkgs/librewolf/README.librewolf.md) |
 | [linux7.3](srcpkgs/linux7.3/) | Device-specific Linux kernel and headers | [README](srcpkgs/linux7.3/README.linux7.3.md) |
-| [niri](srcpkgs/niri/) | Scrollable-tiling Wayland compositor | [README](srcpkgs/niri/README.niri.md) |
 | [noctalia](srcpkgs/noctalia/) | Customizable Wayland desktop shell | [README](srcpkgs/noctalia/README.noctalia.md) |
 | [tofi](srcpkgs/tofi/) | Wayland launcher; Meson and LTO | [README](srcpkgs/tofi/README.tofi.md) |
-| [umbriel](srcpkgs/umbriel/) | Wayland compositor built on wlroots 0.20 | [README](srcpkgs/umbriel/README.umbriel.md) |
 | [velotype](srcpkgs/velotype/) | Native Rust/GPUI Markdown editor | [README](srcpkgs/velotype/README.velotype.md) |
 | [wlsunset](srcpkgs/wlsunset/) | Wayland colour-temperature utility | [README](srcpkgs/wlsunset/README.wlsunset.md) |
 

@@ -37,10 +37,8 @@ on:
           - labwc
           - librewolf
           - linux7.3
-          - niri
           - noctalia
           - tofi
-          - umbriel
           - velotype
           - wlsunset
 
@@ -89,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for package in aria2 brightnessctl labwc librewolf linux7.3 niri noctalia tofi umbriel velotype wlsunset; do
+          for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
             echo "::group::$package"
             bash "maint/$package/scripts/test-template.sh"
             echo "::endgroup::"
@@ -108,7 +106,7 @@ jobs:
           set -euo pipefail
           bash -n maint/build-package.sh
           bash maint/test-build-package.sh
-          for package in aria2 brightnessctl labwc librewolf linux7.3 niri noctalia tofi umbriel velotype wlsunset; do
+          for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
             test -s "srcpkgs/$package/README.$package.md"
             test -s "srcpkgs/$package/template"
           done
@@ -122,7 +120,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","niri","noctalia","tofi","umbriel","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
+        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","noctalia","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
     concurrency:
       group: xbps-build-${{ matrix.package }}-${{ github.ref }}
       cancel-in-progress: false
@@ -202,9 +200,9 @@ jobs:
             xbps-binpkgs-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-
             xbps-binpkgs-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
 
-      # niri and Velotype share Cargo's registry. Velotype's cache also contains sccache data.
+      # Velotype uses Cargo's registry. Velotype's cache also contains sccache data.
       - name: Restore Rust build cache
-        if: ${{ matrix.package == 'niri' || matrix.package == 'velotype' }}
+        if: ${{ matrix.package == 'velotype' }}
         uses: actions/cache@v6
         with:
           path: void-packages/hostdir/cargo
