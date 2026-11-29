@@ -211,6 +211,13 @@ if grep -Eq 'GDK_BACKEND=wayland|MOZ_ENABLE_WAYLAND=1|pgo-runtime/wayland' "$tem
   exit 1
 fi
 package_dir="$(cd "$(dirname "$template")" && pwd)"
+update_file="$package_dir/update"
+[ -s "$update_file" ] || {
+  echo "LibreWolf source update override is missing" >&2
+  exit 1
+}
+grep -Fq 'site="https://archive.librewolf.net/source/librewolf-source/"' "$update_file"
+grep -Fq "pattern='href=" "$update_file"
 vendor_js="$package_dir/files/vendor.js"
 sandbox_patch="$package_dir/patches/sandbox-sched_setscheduler.patch"
 [ -f "$vendor_js" ] || {
