@@ -9,13 +9,18 @@ pkgname="$(sed -n 's/^pkgname=//p' "$template")"
 version="$(sed -n 's/^version=//p' "$template")"
 revision="$(sed -n 's/^revision=//p' "$template")"
 [[ "$pkgname" == linux7.3 ]]
-[[ "$version" == 7.3.6 ]]
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.(rc[0-9]+|[0-9]+)$ ]]
 [[ "$revision" =~ ^[1-9][0-9]*$ ]]
 grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'dotconfig-custom' "$template"
 [ -s srcpkgs/linux7.3/files/x86_64-dotconfig-custom ]
 [ -s srcpkgs/linux7.3/files/60-hp-pavilion-hdd-bfq.rules ]
 grep -Fq 'vinstall ${FILESDIR}/60-hp-pavilion-hdd-bfq.rules 644 usr/lib/udev/rules.d' "$template"
+if grep -A4 '^post_install()' "$template" | grep -Fq 'vinstall'; then
+    echo "BFQ udev rule must be installed during do_install, not post_install" >&2
+    exit 1
+fi
+grep -Fq 'Install the HDD-specific scheduler rule into the package payload' "$template"
 grep -Fq 'IOSCHED_BFQ' srcpkgs/linux7.3/files/validate-config.sh
 grep -Fq 'ZRAM_BACKEND_LZ4' srcpkgs/linux7.3/files/validate-config.sh
 grep -Fq 'validate-config.sh' "$template"

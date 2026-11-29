@@ -1,0 +1,5 @@
+# The source archive index exposes folders like 161.0-1/.
+# Match the browser version while leaving the source repack revision (_rev)
+# to the package maintainer's explicit review.
+site="https://archive.librewolf.net/source/librewolf-source/"
+pattern='href="\K[0-9]+(\.[0-9]+)*(?=-[0-9]+/)'

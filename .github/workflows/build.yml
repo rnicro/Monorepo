@@ -111,6 +111,8 @@ jobs:
             test -s "srcpkgs/$package/template"
           done
           bash maint/test-workflow-cache.sh
+          bash maint/test-package-metadata.sh
+          bash maint/test-check-updates.sh
           git diff --check
 
   build:

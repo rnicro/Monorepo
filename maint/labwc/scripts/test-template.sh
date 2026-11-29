@@ -3,11 +3,11 @@ set -eu
 
 template="srcpkgs/labwc/template"
 guide="srcpkgs/labwc/README.labwc.md"
-[ -s "$template" ] || { echo "Missing labwc template" >&2; exit 1; }
-[ -s "$guide" ] || { echo "Missing labwc package guide" >&2; exit 1; }
+[ -s "$template" ] || { echo "Missing labwc template: $template" >&2; exit 1; }
+[ -s "$guide" ] || { echo "Missing labwc package guide: $guide" >&2; exit 1; }
 
 grep -Eq '^pkgname=labwc$' "$template"
-grep -Eq '^version=0\.20\.3$' "$template"
+grep -Eq '^version=[0-9]+\.[0-9]+\.[0-9]+$' "$template"
 grep -Eq '^revision=[0-9]+$' "$template"
 grep -Fq 'build_style=meson' "$template"
 grep -Fq 'wlroots0.20-devel' "$template"
@@ -21,7 +21,8 @@ grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
-[ "${#checksum}" -eq 64 ] || {
+checksum_length="$(printf '%s' "$checksum" | wc -c | tr -d ' ')"
+[ "$checksum_length" -eq 64 ] || {
     echo "Expected a 64-character source SHA-256 checksum." >&2
     exit 1
 }

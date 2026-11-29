@@ -1,6 +1,6 @@
 # Maintaining packages
 
-This repository is the source of truth for all nine packages. It contains each XBPS template, patch, configuration file, package-specific test, source-preparation helper and package guide. **A build does not clone or read any other `rnicro` repository.** The old standalone repositories can be archived or deleted without removing packaging inputs from this monorepo.
+This repository is the source of truth for all nine package recipes. It contains each XBPS template, patch, configuration file, package-specific test, source-preparation helper and package guide. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
 
 The build still uses the upstream [Void `void-packages` tree](https://github.com/void-linux/void-packages) for `xbps-src`, common build helpers and dependency templates. Each application source is fetched from the official upstream URL recorded in its local package template.
 
@@ -9,9 +9,9 @@ The build still uses the upstream [Void `void-packages` tree](https://github.com
 Use the same helper locally and in GitHub Actions:
 
 ```sh
-git clone https://github.com/rnicro/Monorepo.git
+git clone https://github.com/rnicro/repo.git
 git clone https://github.com/void-linux/void-packages.git
-cd Monorepo
+cd repo
 bash maint/build-package.sh tofi ../void-packages
 ```
 
@@ -32,15 +32,15 @@ The recipes target `x86_64-musl`. Where `-march=skylake` is set, the result requ
 
 ## GitHub Actions and caches
 
-The single `.github/workflows/build.yml` workflow validates every package on pushes and pull requests. Its manual dispatch can build one selected package or all packages in a matrix; selecting `none` runs validation only.
+`.github/workflows/build.yml` validates every package on pushes and pull requests. Its manual dispatch can build one selected package or all packages in a matrix; selecting `none` runs validation only. `.github/workflows/check-updates.yml` runs daily and on demand to check all upstream source versions and refresh/download binary-dependency updates into the shared cache.
 
 The build workflow maintains these caches:
 
 - **Static xbps tools:** one stable cache key for all packages, at `/opt/xbps`. Only a cache miss downloads and extracts `xbps-static`. Bump the `xbps-static` cache-key version in the shared workflow when intentionally refreshing the cached toolchain.
-- **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. This is the important download cache: it is restored before bootstrap/build and reused for every package.
+- **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` refreshes the build chroot's remote repository indexes with `xbps-install -Sy`, previews upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
 - **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
-- **Shared cache ordering:** the package matrix is deliberately limited to one concurrent job. Each job saves a unique cache snapshot with a common restore prefix before the next package starts, so later package jobs can see binary downloads and compiled outputs created earlier in the same run. Cache keys include the exact Void `master` commit and target architecture so an incompatible package set is not reused.
+- **Shared cache ordering:** the package matrix is deliberately limited to one concurrent job. Each job saves a unique cache snapshot with a common restore prefix before the next package starts, so later package jobs can see binary downloads and compiled outputs created earlier in the same run. The scheduled update workflow uses the same cache paths and compatible cache-key prefix. Keys include the exact Void `master` commit and target architecture so an incompatible package set is not reused.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
@@ -54,3 +54,24 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 - Keep validation, checkout, xbps installation, caching, building and artifact upload in the single `.github/workflows/build.yml` workflow.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
+
+
+## Check and refresh updates
+
+Run the complete checker from the repository root after cloning the current Void build tree:
+
+```sh
+bash maint/check-updates.sh ../void-packages
+```
+
+The script overlays all nine local package templates into the Void tree and runs `xbps-src update-check` for each package. It reports detected upstream version changes; it does not silently edit templates, checksums, source revisions or patches. Review every proposed update, verify the upstream release archive and checksum, then update the template and package guide together.
+
+The binary-cache check is separate from source-version discovery. It runs `xbps-src binary-bootstrap` if required, asks `xbps-src show-var` for the target masterdir and host cache, refreshes only that build root's repositories with `xbps-install -Sy`, and previews available upgrades with `xbps-install -un`. This does not update the host operating system or install updates into the build root.
+
+To pre-download available binary package upgrades into the shared `repocache` without installing them, use:
+
+```sh
+bash maint/check-updates.sh --download-cache ../void-packages
+```
+
+The scheduled GitHub Actions workflow runs this mode daily and stores the refreshed cache for subsequent package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.

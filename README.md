@@ -2,7 +2,7 @@
 
 An XBPS source-package collection for Void Linux. The recipes are maintained in this repository and use Void's standard `srcpkgs/<package>/` layout.
 
-**The repository is self-contained with respect to the former standalone rnicro package repositories.** Package templates, patches, configuration, scripts, tests and documentation are stored here. Builds do not clone or read sibling `rnicro` repositories. Only the upstream Void build tree and each package's official upstream source archives are fetched.
+**This repository contains the complete package-specific source of truth for its nine packages.** Templates, patches, configuration, tests, helpers and guides live here; builds do not depend on the former standalone `rnicro` package repositories. It is not an offline or fully self-contained build system: builds also use the upstream Void `void-packages` tree (`xbps-src`, shared build helpers and dependency templates) and fetch the upstream source archives declared by each template.
 
 ## Packages
 
@@ -30,6 +30,8 @@ See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the har
 
 Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Pushes and pull requests run the validation suite automatically. Package builds run one at a time so each package can restore the shared cache updated by the previous build. The shared cache includes downloaded binary dependencies (including GCC), locally built XBPS packages, and ccache compiler objects. Every successful package job uploads its requested `.xbps` outputs plus the locally compiled XBPS repository packages as a workflow artifact; there is no signed repository or release publisher. Artifacts are retained for 14 days.
 
+The separate **Check package and build-cache updates** workflow runs daily and on demand. It checks upstream versions for all nine source packages, refreshes the build chroot's XBPS indexes, reports available binary-package upgrades, and downloads newer dependency packages into the shared cache without installing them into the build chroot.
+
 To install a downloaded package on a compatible Void Linux system:
 
 ```sh
@@ -43,9 +45,9 @@ For `linux7.3`, install the kernel and headers packages from the same build arti
 Clone this repository and the official Void build tree:
 
 ```sh
-git clone https://github.com/rnicro/Monorepo.git
+git clone https://github.com/rnicro/repo.git
 git clone https://github.com/void-linux/void-packages.git
-cd Monorepo
+cd repo
 bash maint/build-package.sh tofi ../void-packages
 ```
 
@@ -56,7 +58,8 @@ Replace `tofi` with the required package name. The same helper is used by CI. It
 - `srcpkgs/<package>/`: full XBPS template, package files, patches, config and package guide.
 - `maint/build-package.sh`: shared local and CI build entry point.
 - `maint/<package>/scripts/`: package validation and source preparation helpers.
-- `.github/workflows/build.yml`: single validation and manual package-build workflow; use its package selector to build one package or all packages.
+- `.github/workflows/build.yml`: package validation and manual package-build workflow.
+- `.github/workflows/check-updates.yml`: scheduled/manual upstream release and cached binary-dependency update checker.
 - `examples/<package>/`: optional runtime configuration examples.
 - `docs/MAINTAINING.md`: maintenance and cache policy.
 

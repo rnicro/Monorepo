@@ -3,11 +3,11 @@ set -eu
 
 template="srcpkgs/noctalia/template"
 guide="srcpkgs/noctalia/README.noctalia.md"
-[ -s "$template" ] || { echo "Missing Noctalia template" >&2; exit 1; }
-[ -s "$guide" ] || { echo "Missing Noctalia package guide" >&2; exit 1; }
+[ -s "$template" ] || { echo "Missing Noctalia template: $template" >&2; exit 1; }
+[ -s "$guide" ] || { echo "Missing Noctalia package guide: $guide" >&2; exit 1; }
 
 grep -Eq '^pkgname=noctalia$' "$template"
-grep -Eq '^version=5\.6\.0$' "$template"
+grep -Eq '^version=[0-9]+\.[0-9]+\.[0-9]+$' "$template"
 grep -Eq '^revision=[0-9]+$' "$template"
 grep -Fq 'wrksrc=noctalia-release' "$template"
 grep -Fq 'build_style=meson' "$template"
@@ -25,7 +25,8 @@ grep -Fq 'noctalia-pam-helper' "$guide"
 grep -Fq 'PipeWire and WirePlumber' "$guide"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
-[ "${#checksum}" -eq 64 ] || {
+checksum_length="$(printf '%s' "$checksum" | wc -c | tr -d ' ')"
+[ "$checksum_length" -eq 64 ] || {
     echo "Expected the official release archive SHA-256." >&2
     exit 1
 }
