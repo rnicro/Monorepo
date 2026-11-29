@@ -300,21 +300,20 @@ jobs:
           PACKAGE: ${{ matrix.package }}
         run: bash maint/build-package.sh "$PACKAGE" "$GITHUB_WORKSPACE/void-packages"
 
-      # Upload the requested package(s) and all locally compiled XBPS repository packages.
+      # Publish only this matrix package's current outputs (including kernel headers),
+      # not stale package versions retained in the shared local repository cache.
       - name: Upload compiled XBPS packages
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.package }}-x86_64-musl
-          path: |
-            dist/*.xbps
-            void-packages/hostdir/binpkgs/**/*.xbps
+          path: dist/*.xbps
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
 
   publish:
     name: Publish public XBPS release
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.build.result == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.build.result == 'success' }}
     needs: [validate, build]
     runs-on: ubuntu-24.04
     permissions:
