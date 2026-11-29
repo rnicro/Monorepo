@@ -9,7 +9,7 @@ built for `x86_64-musl` with a native GTK3 Wayland toolkit and PipeWire audio.
 | --- | --- |
 | Upstream version | `161.0` |
 | Source revision | `1` |
-| Package revision | `8` |
+| Package revision | `9` |
 | Target | `x86_64-musl` |
 | CPU baseline | Intel Skylake |
 | Toolchain | LLVM / Clang / LLD 23 |
@@ -26,7 +26,11 @@ Audio is built against the PulseAudio *client protocol* because PipeWire's
 `pipewire-pulse` service implements that protocol. The package depends on
 PipeWire, does not enable Firefox's direct ALSA backend, and does not require
 the PulseAudio sound-server daemon. Configure PipeWire's PulseAudio interface
-as described in the [device profile](../../docs/hp-pavilion-x360-t0y58pa.md).
+as described in the [device profile](../../docs/hp-pavilion-x360-t0y58pa.md). The
+build also installs `alsa-lib-devel` because Mozilla's configure step probes
+for ALSA's pkg-config metadata even when the direct ALSA backend is disabled;
+this is a build-only dependency and does not enable or require the ALSA backend
+at runtime.
 
 PGO is optional and is no longer enabled in the default build profile. The
 optional CI profile-training path uses an isolated Xvfb session; that tooling

@@ -193,6 +193,10 @@ case " $default_options " in
 esac
 grep -Fq 'desc_option_pulseaudio="Enable the PulseAudio protocol client used by PipeWire' "$template"
 grep -Fq 'libavcodec6 pipewire"' "$template"
+grep -Eq '(^|[[:space:]])alsa-lib-devel([[:space:]]|$)' "$template" || {
+  echo "Mozilla configure requires alsa-lib-devel even when the ALSA backend is disabled" >&2
+  exit 1
+}
 grep -Fq 'vinstall ${FILESDIR}/librewolf-wayland 755 usr/bin' "$template"
 if grep -Fq 'desc_option_pgo="Enable experimental' "$template"; then
   echo "PGO must not be labeled experimental" >&2

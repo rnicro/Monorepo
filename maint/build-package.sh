@@ -67,6 +67,11 @@ case "$package" in
     ;;
 esac
 
+# Remove previous outputs for this package before building, so a failed retry
+# cannot leave stale .xbps files for the workflow's always-run artifact upload.
+mkdir -p -- "$dist_dir"
+rm -f -- "$dist_dir"/"$package"-*.xbps
+
 # binary-bootstrap is safe to re-run; xbps-src reuses its existing bootstrap.
 (
   cd "$void_packages"
@@ -86,8 +91,6 @@ esac
 )
 
 # linux7.3 can produce both kernel and headers archives; retain every package output.
-mkdir -p "$dist_dir"
-rm -f -- "$dist_dir"/"$package"-*.xbps
 package_version="$(sed -n 's/^version=//p' "srcpkgs/$package/template")"
 package_revision="$(sed -n 's/^revision=//p' "srcpkgs/$package/template")"
 shopt -s nullglob
