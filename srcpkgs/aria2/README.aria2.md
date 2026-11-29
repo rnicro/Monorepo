@@ -20,7 +20,7 @@ C and C++ use `-O2 -march=skylake -mtune=skylake -fno-plt`. This is a hardware-s
 
 ## Included configuration
 
-`examples/aria2/hp-pavilion-hdd-ext4.conf` is an optional runtime profile for downloads stored on ext4. It uses `file-allocation=falloc`; it does not replace the user's normal aria2 configuration. The profile is not a build dependency.
+`examples/aria2/hp-pavilion-hdd-ext4.conf` is the recommended runtime profile for this laptop's HDD/ext4 download destination. It uses `falloc`, a 32 MiB shared disk cache, and modest concurrency to limit competing seeks. Copy it to `~/.config/aria2/aria2.conf` or merge the settings into the existing file. The profile is not a build dependency.
 
 ## Build
 

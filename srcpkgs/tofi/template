@@ -1,7 +1,7 @@
 # Template file for 'tofi'
 pkgname=tofi
 version=0.9.1
-revision=2
+revision=3
 build_style=meson
 configure_args="-Doptimization=2 -Db_lto=true"
 hostmakedepends="scdoc pkg-config wayland-devel wayland-protocols"
@@ -20,7 +20,7 @@ archs="x86_64-musl"
 lib32disabled=yes
 
 # Build for Intel Skylake (including the Core i3-6100U), not the CI host CPU.
-CFLAGS+=" -march=skylake -mtune=skylake"
+CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"
 
 # Void's tofi recipe requires the separate fts implementation on musl.
 if [ "$XBPS_TARGET_LIBC" = musl ]; then
