@@ -82,8 +82,9 @@ Install the packages required by the intended session, adding the optional
 utilities as needed:
 
 ```sh
-sudo xbps-install -S linux7.3 linux7.3-headers labwc noctalia tofi \
-  librewolf brightnessctl wlsunset aria2 velotype pipewire
+sudo xbps-install -S linux7.3 linux7.3-headers linux-firmware \
+  linux-firmware-intel labwc noctalia tofi librewolf brightnessctl \
+  wlsunset aria2 velotype pipewire
 ```
 
 Keep a known-working kernel installed until the new kernel has booted and
