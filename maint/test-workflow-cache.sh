@@ -31,10 +31,25 @@ require_line 'void-packages/hostdir/ccache'
 require_line 'key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-${{ matrix.package }}'
 require_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-'
 
-# Upload both the selected package output and local binary packages produced by xbps-src.
-require_line 'dist/*.xbps'
-require_line 'void-packages/hostdir/binpkgs/**/*.xbps'
+# Upload only the current build output. The shared local binary repository is a
+# cache and may contain older package versions, so it must not be published.
+require_line 'path: dist/*.xbps'
 require_line 'uses: actions/upload-artifact@v7'
 require_line 'if-no-files-found: error'
+artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$workflow")"
+if grep -Fq 'hostdir/binpkgs/**/*.xbps' <<< "$artifact_block"; then
+  echo "Stale cached XBPS packages must not be included in release artifacts." >&2
+  exit 1
+fi
 
-echo "shared xbps binary-package, ccache, sequential restore/save and artifact upload checks passed"
+# The update check must finish in validation before the build matrix starts.
+require_line 'name: Check upstream releases and refresh build dependency cache'
+require_line 'maint/check-updates.sh --download-cache'
+
+# Manual successful builds are published as downloadable GitHub Release assets.
+require_line 'name: Publish public XBPS release'
+require_line 'uses: softprops/action-gh-release@v2'
+require_line 'permissions:'
+require_line 'contents: write'
+
+echo "shared dependency caches, pre-build update checks and public release checks passed"
