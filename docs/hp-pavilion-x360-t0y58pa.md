@@ -19,7 +19,7 @@ not a claim that the packages have already been tested on the physical laptop.
 | Pointer | Synaptics PS/2 touchpad | PS/2 Synaptics driver |
 | Platform | HP WMI, Intel virtual buttons and lid switch | HP/platform input and sensor support |
 
-The supplied hardware report identifies the SATA AHCI controller but does not include the disk model or filesystem. You have confirmed that this system has a mechanical HDD and an ext4 root partition, so this profile applies HDD-specific I/O scheduling and ext4 settings.
+The target system has a mechanical SATA HDD and an ext4 root partition, as confirmed by the user. The hardware inventory identifies the SATA AHCI controller; the precise HDD model is not required for the scheduler and filesystem settings documented here.
 
 ## Package selection
 

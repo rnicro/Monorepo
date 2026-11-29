@@ -335,10 +335,8 @@ do_install() {
 	# ... and run depmod again.
 	depmod -b ${DESTDIR}/usr -F System.map ${_kernver}
 	rm -f ${DESTDIR}/lib
-}
 
-post_install() {
-	# Select BFQ only for rotational SATA disks on the reference HDD laptop.
+	# Install the HDD-specific scheduler rule into the package payload.
 	vinstall ${FILESDIR}/60-hp-pavilion-hdd-bfq.rules 644 usr/lib/udev/rules.d
 }
 
