@@ -26,13 +26,17 @@ require_disabled() {
 }
 
 # Built-in storage/filesystem path keeps the ext4 root disk available at boot.
-for symbol in X86_64 MODULES BLK_DEV_INITRD EFI EXT4_FS ATA SCSI BLK_DEV_SD SATA_AHCI ACPI SUSPEND; do
+for symbol in X86_64 MODULES BLK_DEV_INITRD EFI EXT4_FS ATA SCSI BLK_DEV_SD SATA_AHCI ACPI SUSPEND IOSCHED_BFQ; do
     require_value "$symbol" y
 done
 
+# Compressed RAM swap uses LZ4 for low CPU overhead on the dual-core Skylake CPU.
+require_value ZRAM m
+require_value ZRAM_BACKEND_LZ4 y
+
 # Hardware drivers expected on the HP Pavilion x360 T0Y58PA.
 for symbol in DRM_I915 IWLWIFI IWLMVM R8169 MISC_RTSX_PCI MMC_REALTEK_PCI \
-              BT BT_HCIBTUSB BT_INTEL SND_HDA_INTEL SND_SOC_SOF_INTEL_SKL \
+              BT BT_HCIBTUSB BT_INTEL SND SND_PCM SND_HDA_INTEL SND_SOC_SOF_INTEL_SKL \
               USB_XHCI_HCD USB_XHCI_PCI USB_VIDEO_CLASS HID_MULTITOUCH \
               HID_ELAN MOUSE_PS2 HP_WMI HP_ACCEL HID_SENSOR_HUB \
               HID_SENSOR_CUSTOM_INTEL_HINGE INTEL_ISH_HID; do

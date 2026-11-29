@@ -1,7 +1,7 @@
 # Template file for 'linux7.3'
 pkgname=linux7.3
 version=7.3.6
-revision=1
+revision=2
 short_desc="Linux kernel and modules (${version%.*} series)"
 maintainer="Duncaen <duncaen@voidlinux.org>"
 license="GPL-2.0-only"
@@ -335,6 +335,11 @@ do_install() {
 	# ... and run depmod again.
 	depmod -b ${DESTDIR}/usr -F System.map ${_kernver}
 	rm -f ${DESTDIR}/lib
+}
+
+post_install() {
+	# Select BFQ only for rotational SATA disks on the reference HDD laptop.
+	vinstall ${FILESDIR}/60-hp-pavilion-hdd-bfq.rules 644 usr/lib/udev/rules.d
 }
 
 linux7.3-headers_package() {

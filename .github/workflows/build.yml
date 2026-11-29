@@ -211,7 +211,7 @@ jobs:
             xbps-cargo-${{ runner.os }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-
             xbps-cargo-${{ runner.os }}-${{ steps.void-revision.outputs.commit }}-
 
-      # LibreWolf uses /host/sccache and /host/pgo-cache inside xbps-src.
+      # LibreWolf uses /host/sccache; optional PGO training uses /host/pgo-cache inside xbps-src.
       - name: Restore LibreWolf compiler and PGO caches
         if: ${{ matrix.package == 'librewolf' }}
         uses: actions/cache@v6

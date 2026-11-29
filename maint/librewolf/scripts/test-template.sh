@@ -140,7 +140,7 @@ expected_source_url="https://librewolf.dev/api/packages/librewolf/generic/librew
   exit 1
 }
 
-# The shipped browser is native Wayland; only CI's temporary PGO run uses Xvfb.
+# The installed browser must use GTK's native Wayland backend and PipeWire audio.
 grep -Fq 'ac_add_options --enable-default-toolkit=cairo-gtk3-wayland' "$template" || {
   echo "template must build the native GTK3 Wayland toolkit" >&2
   exit 1
@@ -180,12 +180,20 @@ if grep -Eq 'ac_add_options --disable-(content-)?sandbox' "$template"; then
 fi
 default_options=$(sed -n 's/^build_options_default="\([^"]*\)"/\1/p' "$template")
 case " $default_options " in
-  *" pgo "*) ;;
-  *)
-    echo "PGO must be enabled in build_options_default" >&2
+  *" pgo "*)
+    echo "PGO must remain optional so the default build does not need an X11 training server" >&2
     exit 1
     ;;
 esac
+case " $default_options " in
+  *" alsa "*)
+    echo "the default browser audio path must not enable direct ALSA" >&2
+    exit 1
+    ;;
+esac
+grep -Fq 'desc_option_pulseaudio="Enable the PulseAudio protocol client used by PipeWire' "$template"
+grep -Fq 'libavcodec6 pipewire"' "$template"
+grep -Fq 'vinstall ${FILESDIR}/librewolf-wayland 755 usr/bin' "$template"
 if grep -Fq 'desc_option_pgo="Enable experimental' "$template"; then
   echo "PGO must not be labeled experimental" >&2
   exit 1
@@ -213,6 +221,14 @@ sandbox_patch="$package_dir/patches/sandbox-sched_setscheduler.patch"
   echo "musl scheduler sandbox patch is missing" >&2
   exit 1
 }
+wayland_wrapper="$package_dir/files/librewolf-wayland"
+[ -s "$wayland_wrapper" ] || {
+  echo "Wayland launcher wrapper is missing" >&2
+  exit 1
+}
+grep -Fq 'MOZ_ENABLE_WAYLAND=1' "$wayland_wrapper"
+grep -Fq 'GDK_BACKEND=wayland' "$wayland_wrapper"
+grep -Fq 'Exec=librewolf-wayland' "$package_dir/files/librewolf.desktop"
 user_chrome="$package_dir/files/userChrome.css"
 wasm_wrapper_source="$package_dir/files/wasm2c_sandbox_wrapper.c"
 [ -s "$user_chrome" ] || {

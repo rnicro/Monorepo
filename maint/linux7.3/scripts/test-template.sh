@@ -14,6 +14,10 @@ revision="$(sed -n 's/^revision=//p' "$template")"
 grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'dotconfig-custom' "$template"
 [ -s srcpkgs/linux7.3/files/x86_64-dotconfig-custom ]
+[ -s srcpkgs/linux7.3/files/60-hp-pavilion-hdd-bfq.rules ]
+grep -Fq 'vinstall ${FILESDIR}/60-hp-pavilion-hdd-bfq.rules 644 usr/lib/udev/rules.d' "$template"
+grep -Fq 'IOSCHED_BFQ' srcpkgs/linux7.3/files/validate-config.sh
+grep -Fq 'ZRAM_BACKEND_LZ4' srcpkgs/linux7.3/files/validate-config.sh
 grep -Fq 'validate-config.sh' "$template"
 
 checksums="$(sed -n '/^checksum="/,/"/p' "$template" | grep -Eo '[0-9a-f]{64}')"

@@ -7,7 +7,9 @@ lock screen, wallpaper management and settings.
 
 The recipe packages the upstream v5.6.0 release archive. It uses Meson and
 C++23, keeps the upstream vendored libraries, disables tests for the release
-package and disables jemalloc because jemalloc is not supported on musl.
+package and disables jemalloc because jemalloc is not supported on musl. C and
+C++ are compiled for the reference Intel Skylake CPU; native build-host CPU
+detection remains disabled so CI cannot accidentally select a newer ISA.
 
 The complete `assets/` tree and `noctalia-pam-helper` are installed by Meson.
 Both are runtime requirements; do not split out or remove the assets tree.

@@ -20,6 +20,12 @@ An XBPS source-package collection for Void Linux. The recipes are maintained in 
 
 All recipes target `x86_64-musl`. Packages using `-march=skylake` require an Intel Skylake-compatible or newer CPU. The custom `linux7.3` configuration is for the HP Pavilion x360 Convertible T0Y58PA; read its package guide before installing it on other hardware.
 
+## Reference device profile
+
+The application set is built around the HP Pavilion x360 T0Y58PA: Intel Skylake Core i3-6100U, 4 GiB DDR3, Intel HD Graphics 520, Intel Wireless 3165, Realtek RTL810xE Ethernet, Intel HDA audio, and ELAN touch input. Wayland applications use labwc, Noctalia, tofi, wlsunset and the Wayland-only Velotype build. Audio-capable desktop applications are configured for PipeWire; LibreWolf uses PipeWire's PulseAudio-protocol compatibility service rather than a PulseAudio sound server.
+
+See [the HP Pavilion x360 profile](docs/hp-pavilion-x360-t0y58pa.md) for the hardware mapping, package choices and PipeWire session setup.
+
 ## Build with GitHub Actions
 
 Open **Actions → Build Void packages → Run workflow**. Choose one package or `all`; choosing `none` runs validation only. Pushes and pull requests run the validation suite automatically. Successful builds upload ordinary `.xbps` files as workflow artifacts; there is no signed repository or release publisher. Download the artifact from the completed workflow run. Artifacts are retained for 14 days.

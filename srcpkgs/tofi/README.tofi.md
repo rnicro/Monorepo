@@ -7,14 +7,14 @@ Void Linux XBPS package for [tofi](https://github.com/philj56/tofi), a dynamic m
 | Field | Value |
 | --- | --- |
 | Upstream version | `0.9.1` |
-| Package revision | `2` |
+| Package revision | `3` |
 | Target | `x86_64-musl` |
 | CPU baseline | Intel Skylake |
 | Build system | Meson |
 | Source | [tofi v0.9.1](https://github.com/philj56/tofi/releases/tag/v0.9.1) |
 | SHA-256 | `dd55347b509af786f133def64f3a86f1db258b5e196de80e53d62827bdcc37bc` |
 
-The recipe enables Meson's optimization level 2 and LTO. On musl, it adds `musl-fts-devel` and `-lfts`, matching the platform-specific dependency needed by Void's package.
+The recipe enables Meson's optimization level 2 and LTO, and compiles for the Core i3-6100U's Skylake instruction set with `-fno-plt`. On musl, it adds `musl-fts-devel` and `-lfts`, matching the platform-specific dependency needed by Void's package.
 
 The optional [dwl profile](../../examples/tofi/dwl-run.conf) is kept in this repository. It uses a local font file path; confirm that font exists on the target system before using the profile.
 
