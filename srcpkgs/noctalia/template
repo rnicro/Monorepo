@@ -11,7 +11,7 @@ hostmakedepends="meson ninja pkg-config wayland-devel wayland-protocols"
 makedepends="basu-devel cairo-devel fontconfig-devel freetype-devel glib-devel
  harfbuzz-devel json-c++ libepoxy-devel libglvnd-devel libical-devel
  libjxl-devel libqalculate-devel libcurl-devel libsecret-devel libsodium-devel
- libsndfile-devel libwebp-devel libxml2-devel librsvg-devel md4c-devel
+ libsndfile-devel libwebp-devel libxml2-devel librsvg-devel libmd4c-devel
  MesaLib-devel pam-devel pango-devel polkit-devel sdbus-c++-devel stb
  tomlplusplus-devel wireplumber-devel pipewire-devel libxkbcommon-devel
  wayland-devel wayland-protocols"
