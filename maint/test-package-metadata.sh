@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-packages="aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset"
+packages=(aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset)
 
-for package in $packages; do
+for package in "${packages[@]}"; do
   template="srcpkgs/$package/template"
-  guide="srcpkgs/$package/README.$package.md"
-  [ -s "$template" ] && [ -s "$guide" ] || {
-    echo "$package: template or package guide is missing" >&2
+  [[ -s "$template" ]] || {
+    echo "$package: package template is missing" >&2
     exit 1
   }
 
+  pkgname="$(sed -n 's/^pkgname=//p' "$template" | head -n 1)"
   version="$(sed -n 's/^version=//p' "$template" | head -n 1)"
   revision="$(sed -n 's/^revision=//p' "$template" | head -n 1)"
+
+  [[ "$pkgname" == "$package" ]] || {
+    echo "$package: pkgname does not match its directory ($pkgname)" >&2
+    exit 1
+  }
   [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || {
     echo "$package: invalid upstream version: $version" >&2
     exit 1
@@ -22,14 +27,12 @@ for package in $packages; do
     exit 1
   }
 
-  grep -Eq "Upstream version.*$version" "$guide" || {
-    echo "$package: README upstream version does not match template ($version)" >&2
-    exit 1
-  }
-  grep -Eq "Package revision.*$revision" "$guide" || {
-    echo "$package: README package revision does not match template ($revision)" >&2
-    exit 1
-  }
+  for field in short_desc maintainer license homepage distfiles; do
+    grep -Eq "^[[:space:]]*$field[+]?=" "$template" || {
+      echo "$package: required template field '$field' is missing" >&2
+      exit 1
+    }
+  done
 
   checksum_count="$(sed -n '/^checksum=/,$p' "$template" | grep -Eo '[0-9a-f]{64}' | wc -l | tr -d ' ')"
   [[ "$checksum_count" -ge 1 ]] || {
@@ -40,10 +43,13 @@ for package in $packages; do
   printf '%-14s version=%-12s revision=%s\n' "$package" "$version" "$revision"
 done
 
-librewolf_source_revision="$(sed -n 's/^_rev=//p' srcpkgs/librewolf/template)"
-grep -Eq "Source revision.*$librewolf_source_revision" srcpkgs/librewolf/README.librewolf.md || {
-  echo "librewolf: README source revision does not match _rev=$librewolf_source_revision" >&2
+# Keep package metadata in the template and central maintenance documentation.
+# Per-package README files duplicated version/checksum information and drifted.
+package_readme="$(find srcpkgs -mindepth 2 -maxdepth 2 -type f \
+  \( -iname 'README.md' -o -iname 'README.*.md' \) -print -quit)"
+[[ -z "$package_readme" ]] || {
+  echo "Per-package README files are not maintained: $package_readme" >&2
   exit 1
 }
 
-echo "all package guides match template versions, revisions and checksums"
+echo "all package templates have valid metadata and checksums"

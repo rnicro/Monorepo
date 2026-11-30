@@ -2,9 +2,7 @@
 set -eu
 
 template="srcpkgs/noctalia/template"
-guide="srcpkgs/noctalia/README.noctalia.md"
 [ -s "$template" ] || { echo "Missing Noctalia template: $template" >&2; exit 1; }
-[ -s "$guide" ] || { echo "Missing Noctalia package guide: $guide" >&2; exit 1; }
 
 grep -Eq '^pkgname=noctalia$' "$template"
 grep -Eq '^version=[0-9]+\.[0-9]+\.[0-9]+$' "$template"
@@ -21,8 +19,6 @@ grep -Fq 'depends="pipewire wireplumber"' "$template"
 grep -Fq 'wayland-devel wayland-protocols' "$template"
 grep -Fq 'noctalia-v${version}.tar.gz' "$template"
 grep -Fq 'vtargetrun "${DESTDIR}/usr/bin/noctalia" completions' "$template"
-grep -Fq 'noctalia-pam-helper' "$guide"
-grep -Fq 'PipeWire and WirePlumber' "$guide"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
 checksum_length="$(printf '%s' "$checksum" | wc -c | tr -d ' ')"

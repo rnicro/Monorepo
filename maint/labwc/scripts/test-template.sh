@@ -2,9 +2,7 @@
 set -eu
 
 template="srcpkgs/labwc/template"
-guide="srcpkgs/labwc/README.labwc.md"
 [ -s "$template" ] || { echo "Missing labwc template: $template" >&2; exit 1; }
-[ -s "$guide" ] || { echo "Missing labwc package guide: $guide" >&2; exit 1; }
 
 grep -Eq '^pkgname=labwc$' "$template"
 grep -Eq '^version=[0-9]+\.[0-9]+\.[0-9]+$' "$template"
