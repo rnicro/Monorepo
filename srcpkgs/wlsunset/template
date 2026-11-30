@@ -1,7 +1,7 @@
 # Template file for 'wlsunset'
 pkgname=wlsunset
 version=0.4.0
-revision=2
+revision=1
 build_style=meson
 configure_args="-Doptimization=2 -Db_lto=true"
 hostmakedepends="scdoc pkg-config wayland-devel"
