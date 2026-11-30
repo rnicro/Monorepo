@@ -27,6 +27,14 @@ for package in "${packages[@]}"; do
     exit 1
   }
 
+  if [[ "$package" == "librewolf" ]]; then
+    source_revision="$(sed -n 's/^_rev=//p' "$template" | head -n 1)"
+    [[ "$source_revision" =~ ^[0-9]+$ ]] || {
+      echo "librewolf: invalid upstream source revision: $source_revision" >&2
+      exit 1
+    }
+  fi
+
   for field in short_desc maintainer license homepage distfiles; do
     grep -Eq "^[[:space:]]*$field[+]?=" "$template" || {
       echo "$package: required template field '$field' is missing" >&2
