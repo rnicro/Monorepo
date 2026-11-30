@@ -1,7 +1,7 @@
 # Template file for 'brightnessctl'
 pkgname=brightnessctl
 version=0.5.1
-revision=2
+revision=1
 build_style=gnu-makefile
 make_use_env=yes
 make_install_args="UDEVDIR=/usr/lib/udev/rules.d"
