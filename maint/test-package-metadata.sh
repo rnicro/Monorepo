@@ -28,7 +28,7 @@ for package in "${packages[@]}"; do
   }
 
   for field in short_desc maintainer license homepage distfiles; do
-    grep -Eq "^[[:space:]]*$field(\\+)?=" "$template" || {
+    grep -Eq "^[[:space:]]*$field[+]?=" "$template" || {
       echo "$package: required template field '$field' is missing" >&2
       exit 1
     }
