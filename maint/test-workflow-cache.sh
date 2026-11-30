@@ -15,6 +15,14 @@ require_line() {
   }
 }
 
+require_action() {
+  local action="$1"
+  grep -Eq "^[[:space:]]*uses: ${action}@v[0-9]+([.]|$)" "$workflow" || {
+    echo "Workflow is missing a versioned action reference: ${action}" >&2
+    exit 1
+  }
+}
+
 # Every package build must enable the compiler cache.
 require_line 'XBPS_CCACHE: "1"'
 
@@ -34,8 +42,11 @@ require_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps
 # Upload only the current build output. The shared local binary repository is a
 # cache and may contain older package versions, so it must not be published.
 require_line 'path: dist/*.xbps'
-require_line 'uses: actions/upload-artifact@v7'
-require_line 'uses: actions/download-artifact@v8'
+# Check action identity, not pinned major versions that Dependabot routinely updates.
+require_action 'actions/checkout'
+require_action 'actions/cache'
+require_action 'actions/upload-artifact'
+require_action 'actions/download-artifact'
 require_line 'if-no-files-found: ignore'
 artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$workflow")"
 grep -Fq 'if: ${{ always() }}' <<< "$artifact_block" || {
@@ -58,7 +69,7 @@ require_line "needs.build.result == 'success' || needs.build.result == 'failure'
 require_line 'continue-on-error: true'
 require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
 require_line "if: steps.collect.outputs.has_packages == 'true'"
-require_line 'uses: softprops/action-gh-release@v3'
+require_action 'softprops/action-gh-release'
 require_line 'body: |'
 require_line 'steps.collect.outputs.missing_packages'
 require_line 'permissions:'
