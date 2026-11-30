@@ -422,7 +422,7 @@ jobs:
 
       - name: Publish available packages to GitHub Releases
         if: steps.collect.outputs.has_packages == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: xbps-build-${{ github.run_number }}-${{ github.run_attempt }}
           name: "Void XBPS packages build ${{ github.run_number }}"
