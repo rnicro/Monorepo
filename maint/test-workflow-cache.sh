@@ -59,7 +59,8 @@ require_line 'continue-on-error: true'
 require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
 require_line "if: steps.collect.outputs.has_packages == 'true'"
 require_line 'uses: softprops/action-gh-release@v3'
-require_line "Selected packages without artifacts: ${{ steps.collect.outputs.missing_packages || 'none' }}"
+require_line 'body: |'
+require_line 'steps.collect.outputs.missing_packages'
 require_line 'permissions:'
 require_line 'contents: write'
 
