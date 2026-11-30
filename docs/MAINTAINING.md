@@ -1,6 +1,6 @@
 # Maintaining packages
 
-This repository is the source of truth for all nine package recipes. It contains each XBPS template, patch, configuration file, package-specific test, source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
+This repository is the source of truth for all nine package recipes. It contains each XBPS template, patch, configuration file, package-specific test, and source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
 
 The build still uses the upstream [Void `void-packages` tree](https://github.com/void-linux/void-packages) for `xbps-src`, common build helpers and dependency templates. Each application source is fetched from the official upstream URL recorded in its local package template.
 
@@ -73,7 +73,7 @@ To pre-download available binary package upgrades into the shared `repocache` wi
 bash maint/check-updates.sh --download-cache ../void-packages
 ```
 
-The build workflow runs this mode during validation before package builds.  To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
+The build workflow runs this mode during validation before package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
 
 ## Public package downloads
 
