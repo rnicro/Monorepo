@@ -157,14 +157,13 @@ jobs:
           bash maint/velotype/scripts/test-prepare-source.sh
           bash maint/velotype/scripts/test-wayland-patch.sh
 
-      - name: Validate shared build helper and package guides
+      - name: Validate shared build helper and package metadata
         shell: bash
         run: |
           set -euo pipefail
           bash -n maint/build-package.sh
           bash maint/test-build-package.sh
           for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
-            test -s "srcpkgs/$package/README.$package.md"
             test -s "srcpkgs/$package/template"
           done
           bash maint/test-workflow-cache.sh
@@ -394,6 +393,15 @@ jobs:
           tag_name: xbps-build-${{ github.run_number }}-${{ github.run_attempt }}
           name: "Void XBPS packages build ${{ github.run_number }}"
           files: release-assets/*.xbps
+          body: |
+            Target: x86_64-musl
+
+            Packages with artifacts: ${{ steps.collect.outputs.built_packages || 'none' }}
+            Selected packages without artifacts: ${{ steps.collect.outputs.missing_packages || 'none' }}
+
+            This release contains every package artifact successfully produced by the selected build jobs. The workflow remains failed when a selected package build fails.
+
+            For linux7.3, install the kernel and headers packages from this same release and keep a known-working kernel installed until the new kernel is verified.
           prerelease: true
           make_latest: false
           fail_on_unmatched_files: true

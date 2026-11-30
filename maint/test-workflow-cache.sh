@@ -35,6 +35,7 @@ require_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps
 # cache and may contain older package versions, so it must not be published.
 require_line 'path: dist/*.xbps'
 require_line 'uses: actions/upload-artifact@v7'
+require_line 'uses: actions/download-artifact@v8'
 require_line 'if-no-files-found: ignore'
 artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$workflow")"
 grep -Fq 'if: ${{ always() }}' <<< "$artifact_block" || {
@@ -57,7 +58,8 @@ require_line "needs.build.result == 'success' || needs.build.result == 'failure'
 require_line 'continue-on-error: true'
 require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
 require_line "if: steps.collect.outputs.has_packages == 'true'"
-require_line 'uses: softprops/action-gh-release@v2'
+require_line 'uses: softprops/action-gh-release@v3'
+require_line "Selected packages without artifacts: ${{ steps.collect.outputs.missing_packages || 'none' }}"
 require_line 'permissions:'
 require_line 'contents: write'
 
