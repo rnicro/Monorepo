@@ -387,46 +387,12 @@ jobs:
             echo "::warning::No artifact was uploaded for: ${missing_packages[*]}"
           fi
 
-      - name: Write release instructions
-        if: steps.collect.outputs.has_packages == 'true'
-        env:
-          BUILT_PACKAGES: ${{ steps.collect.outputs.built_packages }}
-          MISSING_PACKAGES: ${{ steps.collect.outputs.missing_packages }}
-          BUILD_RESULT: ${{ needs.build.result }}
-        run: |
-          {
-            echo "Automated x86_64-musl package build for the Intel Skylake target profile."
-            echo
-            echo "Packages with uploaded build artifacts: ${BUILT_PACKAGES:-none}."
-            if [[ "$BUILD_RESULT" != "success" || -n "$MISSING_PACKAGES" ]]; then
-              echo
-              echo "**Partial build.** The workflow matrix reported ${BUILD_RESULT}."
-              if [[ -n "$MISSING_PACKAGES" ]]; then
-                echo "No artifact was available for: ${MISSING_PACKAGES}."
-              else
-                echo "A package job failed after producing an artifact; inspect the workflow logs for details."
-              fi
-              echo "Only packages with uploaded artifacts are included in this release."
-            fi
-            echo
-            echo "Packages using Skylake compiler flags are not generic x86_64 binaries."
-            echo
-            echo "Install an individual package on a compatible Void Linux system with:"
-            echo
-            echo "sudo xbps-install ./package-file.xbps"
-            echo
-            echo "For linux7.3, install the kernel and linux7.3-headers packages from"
-            echo "this same release. Keep a known-working kernel installed until the"
-            echo "updated kernel has booted and its hardware functions are verified."
-          } > release-notes.md
-
       - name: Publish available packages to GitHub Releases
         if: steps.collect.outputs.has_packages == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: xbps-build-${{ github.run_number }}-${{ github.run_attempt }}
           name: "Void XBPS packages build ${{ github.run_number }}"
-          body_path: release-notes.md
           files: release-assets/*.xbps
           prerelease: true
           make_latest: false
