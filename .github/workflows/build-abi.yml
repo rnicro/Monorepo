@@ -24,7 +24,7 @@ jobs:
       # Each job saves the updated shared package cache before the next package restores it.
       max-parallel: 1
       matrix:
-        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","foot","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
+        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","dwl","foot","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
     concurrency:
       group: xbps-build-${{ matrix.package }}-${{ inputs.libc }}-${{ github.ref }}
       cancel-in-progress: false
