@@ -19,7 +19,6 @@ jobs:
   build:
     name: Build ${{ matrix.package }} (${{ inputs.libc }})
     if: ${{ inputs.package != 'none' }}
-    needs: [validate, prepare]
     strategy:
       fail-fast: false
       # Each job saves the updated shared package cache before the next package restores it.
