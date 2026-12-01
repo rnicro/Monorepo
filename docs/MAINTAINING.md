@@ -36,15 +36,15 @@ The recipes target both `x86_64` (glibc) and `x86_64-musl` (musl). Void uses `x8
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` checks upstream releases during validation on every push, pull request or manual run. Manual dispatch selects one package or all packages, plus `glibc`, `musl` or `both`; selecting package `none` runs validation only. ABI-specific preparation jobs refresh the corresponding binary dependency caches before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
+`.github/workflows/build.yml` validates local templates, prepares binary dependency caches, and dispatches the selected package builds; `.github/workflows/build-abi.yml` runs one ABI's package matrix. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages, plus `glibc`, `musl` or `both`; selecting package `none` runs validation only. ABI-specific preparation jobs refresh the corresponding binary dependency caches before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
 
 The build workflow maintains these caches:
 
 - **Static xbps tools:** one stable cache key for all packages, at `/opt/xbps`. Only a cache miss downloads and extracts `xbps-static`. Bump the `xbps-static` cache-key version in the shared workflow when intentionally refreshing the cached toolchain.
-- **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` refreshes the build chroot's remote repository indexes with `xbps-install -Sy`, previews upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
+- **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` checks only binary dependencies from the configured Void repositories: it refreshes the build chroot's repository indexes with `xbps-install -Sy`, previews available upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. It does not run `xbps-src update-check` for this repository's packages. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
 - **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
-- **Shared cache ordering:** a preparation job refreshes repository indexes and pre-downloads binary upgrades separately for each selected ABI. Package builds are serialized so each job saves its additions before the next package restores the same ABI-specific cache prefix. Keys include the exact Void `master` commit and target architecture.
+- **Shared cache ordering:** a preparation job refreshes repository indexes and pre-downloads binary upgrades separately for each selected ABI. Package jobs are serialized within each ABI lane, so each job saves its additions before the next package restores the same ABI-specific cache prefix. When `both` is selected, the glibc and musl lanes run concurrently because their caches are separated by target architecture. Keys include the exact Void `master` commit and target architecture.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
@@ -55,29 +55,23 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 ## What to update when changing the build
 
 - Keep package-specific commands and flags in the package template or its helper.
-- Keep validation, checkout, xbps installation, caching, building and artifact upload in the single `.github/workflows/build.yml` workflow.
+- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the per-ABI package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-abi.yml`.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
 
-## Check and refresh updates
+## Check binary build dependencies
 
-Run the source-version checker from the repository root after cloning the current Void build tree:
+The dependency-cache check is intentionally separate from upstream source-version discovery. This repository does not automatically run xbps-src update-check for its own packages (aria2, brightnessctl, foot, labwc, LibreWolf, linux7.3, tofi, Velotype or wlsunset). Update those templates deliberately by reviewing upstream releases and verifying source checksums.
 
-```sh
-bash maint/check-updates.sh ../void-packages
-```
+The cache checker runs xbps-src binary-bootstrap if required, asks xbps-src show-var for the target masterdir and host cache, refreshes only that build root's repositories with xbps-install -Sy, and previews available binary dependency upgrades with xbps-install -un. This includes toolchain/build dependencies such as GCC; it does not update the host operating system or install upgrades into the build root.
 
-The script overlays all nine local package templates into the Void tree and runs `xbps-src update-check` for each package. It reports detected upstream version changes; it does not silently edit templates, checksums, source revisions or patches. Review every proposed update, verify the upstream release archive and checksum, then update the template.
-
-The binary-cache check is separate from source-version discovery. It runs `xbps-src binary-bootstrap` if required, asks `xbps-src show-var` for the target masterdir and host cache, refreshes only that build root's repositories with `xbps-install -Sy`, and previews available upgrades with `xbps-install -un`. This does not update the host operating system or install updates into the build root.
-
-To pre-download available binary package upgrades into the shared `repocache` without installing them, use:
+To pre-download available binary dependency upgrades into the shared repocache without installing them, use:
 
 ```sh
 bash maint/check-updates.sh --download-cache ../void-packages
 ```
 
-The build workflow runs this mode in a separate preparation job for each selected ABI before package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
+The build workflow runs this mode in a separate preparation job for each selected ABI before package builds. It does not perform upstream version checks for repository packages.
 
 ## Public package downloads
 
