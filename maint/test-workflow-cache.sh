@@ -29,6 +29,7 @@ require_line 'libc:'
 require_line 'default: glibc'
 require_line '          - glibc'
 require_line '          - musl'
+require_line '          - foot'
 require_line '          - both'
 require_line 'XBPS_TARGET_ARCH: ${{ matrix.libc == '\''glibc'\'' && '\''x86_64'\'' || '\''x86_64-musl'\'' }}'
 require_line 'name: Prepare ${{ matrix.libc }} dependency cache'
@@ -74,16 +75,23 @@ require_line 'maint/check-updates.sh --cache-only --download-cache'
 
 # Manual builds publish available package artifacts even when one matrix leg fails.
 require_line 'name: Publish available XBPS packages'
+publish_block="$(sed -n '/^  publish:/,$p' "$workflow")"
+grep -Eq '^[[:space:]]*uses: actions/checkout@v[0-9]+' <<< "$publish_block" || {
+  echo "publish job must check out the collector script before running it" >&2
+  exit 1
+}
 require_line "always() && github.ref == 'refs/heads/main'"
 require_line "needs.build.result == 'success' || needs.build.result == 'failure'"
 require_line 'continue-on-error: true'
 require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
 require_line 'LIBC_SELECTION: ${{ inputs.libc }}'
-require_line 'selected_libcs=(glibc musl)'
+require_line 'run: bash maint/collect-release-artifacts.sh'
+require_line 'bash maint/test-collect-release-artifacts.sh'
 require_line "if: steps.collect.outputs.has_packages == 'true'"
 require_action 'softprops/action-gh-release'
 require_line 'body: |'
 require_line 'steps.collect.outputs.missing_packages'
+require_line 'foot'
 require_line 'permissions:'
 require_line 'contents: write'
 

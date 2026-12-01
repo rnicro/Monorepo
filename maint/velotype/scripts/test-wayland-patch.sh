@@ -69,7 +69,11 @@ case "${1:-}:${2:-}" in
     ;;
   auditable:build)
     case " ${CFLAGS:-} " in *" -march=skylake "*) ;; *) exit 99 ;; esac
+    case " ${CFLAGS:-} " in *" -mtune=skylake "*) ;; *) exit 99 ;; esac
+    case " ${CFLAGS:-} " in *" -fno-plt "*) ;; *) exit 99 ;; esac
     case " ${CXXFLAGS:-} " in *" -march=skylake "*) ;; *) exit 99 ;; esac
+    case " ${CXXFLAGS:-} " in *" -mtune=skylake "*) ;; *) exit 99 ;; esac
+    case " ${CXXFLAGS:-} " in *" -fno-plt "*) ;; *) exit 99 ;; esac
     case " ${RUSTFLAGS:-} " in *" -C target-cpu=skylake "*) ;; *) exit 99 ;; esac
     [[ "${CARGO_PROFILE_RELEASE_OPT_LEVEL:-}" == 3 ]] || exit 99
     [[ "${RUSTC_WRAPPER:-}" == sccache ]] || exit 99

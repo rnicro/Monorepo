@@ -12,6 +12,7 @@ revision="$(sed -n 's/^revision=//p' "$template")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.(rc[0-9]+|[0-9]+)$ ]]
 [[ "$revision" =~ ^[1-9][0-9]*$ ]]
 grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
+grep -Fq 'export KCFLAGS="-march=skylake -mtune=skylake -ffile-prefix-map=$wrksrc=."' "$template"
 grep -Fq 'local makejobs="-j2"' "$template" || {
     echo "kernel compilation must be capped at two parallel jobs to protect objtool memory" >&2
     exit 1

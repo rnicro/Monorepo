@@ -18,9 +18,9 @@ archs="x86_64 x86_64-musl"
 lib32disabled=yes
 
 # Build for Intel Skylake, including the Core i3-6100U, not the CI host CPU.
-# Keep the optimization level explicit and target the i3-6100U instruction set.
+# Inherit Void's release optimization; target the i3-6100U instruction set.
 # -fno-plt avoids PLT stubs for external calls in this small dynamically linked utility.
-CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"
+CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"
 
 post_install() {
 	vlicense LICENSE

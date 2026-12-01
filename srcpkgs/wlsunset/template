@@ -19,7 +19,7 @@ archs="x86_64 x86_64-musl"
 lib32disabled=yes
 
 # Target the Intel Core i3-6100U (Skylake), not the CI runner's CPU.
-CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"
+CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"
 
 post_install() {
 	vlicense LICENSE

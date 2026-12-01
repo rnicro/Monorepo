@@ -121,8 +121,8 @@ do_build() {
 	export AS="${CC}"
 	# Target-specific build: Intel Skylake (i3-6100U).
 	# This package is intentionally meant for Skylake.
-	export CFLAGS="${CFLAGS:-} -O2 -march=skylake"
-	export CXXFLAGS="${CXXFLAGS:-} -O2 -march=skylake"
+	export CFLAGS="${CFLAGS:-} -march=skylake -mtune=skylake -fno-plt"
+	export CXXFLAGS="${CXXFLAGS:-} -march=skylake -mtune=skylake -fno-plt"
 	export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=skylake"
 	export RUSTC_OPT_LEVEL=2
 	export RUSTC_WRAPPER=/usr/bin/sccache

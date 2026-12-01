@@ -17,6 +17,9 @@ distfiles=$(sed -n 's/^distfiles="//p' "$template" | sed 's/"$//')
   echo "expected pkgname=librewolf" >&2
   exit 1
 }
+grep -Fq 'export CFLAGS="${CFLAGS:-} -march=skylake -mtune=skylake -fno-plt"' "$template"
+grep -Fq 'export CXXFLAGS="${CXXFLAGS:-} -march=skylake -mtune=skylake -fno-plt"' "$template"
+grep -Fq 'export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=skylake"' "$template"
 grep -Fq 'archs="x86_64 x86_64-musl"' "$template" || {
   echo "LibreWolf must support both x86_64 glibc and musl targets" >&2
   exit 1

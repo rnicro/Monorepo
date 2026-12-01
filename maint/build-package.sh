@@ -20,7 +20,7 @@ usage() {
 }
 
 case "$package" in
-  aria2|brightnessctl|labwc|librewolf|linux7.3|tofi|velotype|wlsunset) ;;
+  aria2|brightnessctl|foot|labwc|librewolf|linux7.3|tofi|velotype|wlsunset) ;;
   *) usage ;;
 esac
 
@@ -93,20 +93,17 @@ rm -f -- "$dist_dir"/"$package"-*."$target_arch".xbps
   fi
 )
 
-# linux7.3 can produce both kernel and headers archives; retain every package output.
+# Collect the main package and every subpackage emitted by the same template
+# (for example foot-terminfo and linux7.3-headers) for this exact ABI/revision.
 package_version="$(sed -n 's/^version=//p' "srcpkgs/$package/template")"
 package_revision="$(sed -n 's/^revision=//p' "srcpkgs/$package/template")"
-shopt -s nullglob
-outputs=(
-  "$void_packages/hostdir/binpkgs/$package-${package_version}_${package_revision}".*.xbps
-)
-if [[ "$package" == linux7.3 ]]; then
-  outputs+=(
-    "$void_packages/hostdir/binpkgs/linux7.3-headers-${package_version}_${package_revision}".*.xbps
-  )
-fi
-shopt -u nullglob
-
+binpkgs_dir="$void_packages/hostdir/binpkgs"
+outputs=()
+for candidate in \
+  "$binpkgs_dir/$package-${package_version}_${package_revision}.${target_arch}.xbps" \
+  "$binpkgs_dir/$package"-*-"${package_version}_${package_revision}.${target_arch}.xbps"; do
+  [[ -f "$candidate" ]] && outputs+=("$candidate")
+done
 if (( ${#outputs[@]} == 0 )); then
   echo "No XBPS output found for $package version $package_version revision $package_revision." >&2
   find "$void_packages/hostdir/binpkgs" -type f -name "$package*.xbps" -print >&2

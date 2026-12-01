@@ -8,6 +8,7 @@ Custom XBPS source packages for Void Linux, built for both supported x86_64 C li
 | --- | --- |
 | [aria2](srcpkgs/aria2/) | Command-line download utility |
 | [brightnessctl](srcpkgs/brightnessctl/) | Brightness and LED control |
+| [foot](srcpkgs/foot/) | Lightweight Wayland terminal emulator |
 | [labwc](srcpkgs/labwc/) | Wayland stacking compositor |
 | [librewolf](srcpkgs/librewolf/) | Privacy-focused Firefox-based browser |
 | [linux7.3](srcpkgs/linux7.3/) | Custom Linux kernel and headers |

@@ -13,7 +13,7 @@ usage() {
   cat <<'EOF'
 Usage: bash maint/check-updates.sh [options] [void-packages-directory]
 
-Checks upstream releases for all eight package templates and checks binary
+Checks upstream releases for all nine package templates and checks binary
 package upgrades in the xbps-src build root. It never edits templates.
 
 Options:
@@ -81,7 +81,7 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-packages="aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset"
+packages="aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset"
 
 if [ "$check_sources" = true ]; then
   echo "== Overlay local package templates =="
