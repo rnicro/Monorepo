@@ -37,10 +37,18 @@ on:
           - labwc
           - librewolf
           - linux7.3
-          - noctalia
           - tofi
           - velotype
           - wlsunset
+      libc:
+        description: Select the target C library ABI
+        type: choice
+        required: true
+        default: glibc
+        options:
+          - glibc
+          - musl
+          - both
 
 permissions:
   contents: read
@@ -104,18 +112,6 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
 
-      # Refresh cached binary packages before any selected package is built.
-      - name: Restore shared XBPS package and compiler caches
-        uses: actions/cache@v6
-        with:
-          path: |
-            void-packages/hostdir/repocache-*
-            void-packages/hostdir/binpkgs
-            void-packages/hostdir/ccache
-          key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-updates
-          restore-keys: |
-            xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
-
       - name: Check shell syntax
         shell: bash
         run: |
@@ -144,7 +140,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
+          for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
             echo "::group::$package"
             bash "maint/$package/scripts/test-template.sh"
             echo "::endgroup::"
@@ -163,7 +159,7 @@ jobs:
           set -euo pipefail
           bash -n maint/build-package.sh
           bash maint/test-build-package.sh
-          for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
+          for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
             test -s "srcpkgs/$package/template"
           done
           bash maint/test-workflow-cache.sh
@@ -171,29 +167,111 @@ jobs:
           bash maint/test-check-updates.sh
           git diff --check
 
-      - name: Check upstream releases and refresh build dependency cache
+      - name: Check upstream package versions
         shell: bash
         run: |
           set -euo pipefail
-          bash maint/check-updates.sh --download-cache "$GITHUB_WORKSPACE/void-packages" | tee update-report.txt
+          bash maint/check-updates.sh --source-only "$GITHUB_WORKSPACE/void-packages" | tee update-report.txt
 
-  build:
-    name: Build ${{ matrix.package }}
+  prepare:
+    name: Prepare ${{ matrix.libc }} dependency cache
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
     needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        libc: ${{ fromJSON(inputs.libc == 'both' && '["glibc","musl"]' || format('["{0}"]', inputs.libc)) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      XBPS_TARGET_ARCH: ${{ matrix.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}
+      XBPS_CCACHE: "1"
+    steps:
+      - name: Check out package collection
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out upstream Void build tools
+        uses: actions/checkout@v7
+        with:
+          repository: void-linux/void-packages
+          ref: master
+          path: void-packages
+          persist-credentials: false
+
+      - name: Record the Void source revision
+        id: void-revision
+        working-directory: void-packages
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Static xbps tools run on the host and are shared across target ABIs.
+      - name: Restore shared xbps-static cache
+        id: xbps-static-cache
+        uses: actions/cache@v6
+        with:
+          path: /opt/xbps
+          key: xbps-static-${{ runner.os }}-x86_64-musl-v1
+
+      - name: Download xbps-static on cache miss
+        if: steps.xbps-static-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/xbps
+          curl --fail --location --retry 5 --retry-all-errors \\
+            --connect-timeout 30 --max-time 300 \\
+            --output /tmp/xbps-static.tar.xz \\
+            https://repo-default.voidlinux.org/static/xbps-static-latest.x86_64-musl.tar.xz
+          tar -xJf /tmp/xbps-static.tar.xz -C /opt/xbps
+          rm -f /tmp/xbps-static.tar.xz
+
+      - name: Add cached xbps tools to PATH
+        run: |
+          test -x /opt/xbps/usr/bin/xbps-install
+          echo "/opt/xbps/usr/bin" >> "$GITHUB_PATH"
+
+      - name: Allow rootless xbps-src user namespaces
+        run: |
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      # The downloaded package, binpkgs and compiler caches are ABI-specific.
+      - name: Restore shared XBPS package and compiler caches
+        uses: actions/cache@v6
+        with:
+          path: |
+            void-packages/hostdir/repocache-*
+            void-packages/hostdir/binpkgs
+            void-packages/hostdir/ccache
+          key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-updates
+          restore-keys: |
+            xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
+
+      - name: Prepare target dependency cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash maint/check-updates.sh --cache-only --download-cache "$GITHUB_WORKSPACE/void-packages"
+
+  build:
+    name: Build ${{ matrix.package }} (${{ matrix.libc }})
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
+    needs: [validate, prepare]
     strategy:
       fail-fast: false
       # Each job saves the updated shared package cache before the next package restores it.
       max-parallel: 1
       matrix:
-        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","noctalia","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
+        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
+        libc: ${{ fromJSON(inputs.libc == 'both' && '["glibc","musl"]' || format('["{0}"]', inputs.libc)) }}
     concurrency:
-      group: xbps-build-${{ matrix.package }}-${{ github.ref }}
+      group: xbps-build-${{ matrix.package }}-${{ matrix.libc }}-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      XBPS_TARGET_ARCH: x86_64-musl
+      XBPS_TARGET_ARCH: ${{ matrix.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}
       XBPS_CCACHE: "1"
     steps:
       - name: Check out this package collection
@@ -277,10 +355,10 @@ jobs:
         uses: actions/cache@v6
         with:
           path: void-packages/hostdir/cargo
-          key: xbps-cargo-${{ runner.os }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-${{ hashFiles(format('srcpkgs/{0}/template', matrix.package)) }}-${{ github.run_id }}
+          key: xbps-cargo-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-${{ hashFiles(format('srcpkgs/{0}/template', matrix.package)) }}-${{ github.run_id }}
           restore-keys: |
-            xbps-cargo-${{ runner.os }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-
-            xbps-cargo-${{ runner.os }}-${{ steps.void-revision.outputs.commit }}-
+            xbps-cargo-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ matrix.package }}-
+            xbps-cargo-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-
 
       # LibreWolf uses /host/sccache; optional PGO training uses /host/pgo-cache inside xbps-src.
       - name: Restore LibreWolf compiler and PGO caches
@@ -290,9 +368,9 @@ jobs:
           path: |
             void-packages/hostdir/sccache
             void-packages/hostdir/pgo-cache
-          key: librewolf-build-${{ runner.os }}-${{ hashFiles('srcpkgs/librewolf/template', 'srcpkgs/librewolf/files/**', 'srcpkgs/librewolf/patches/**') }}-${{ github.run_id }}
+          key: librewolf-build-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ hashFiles('srcpkgs/librewolf/template', 'srcpkgs/librewolf/files/**', 'srcpkgs/librewolf/patches/**') }}-${{ github.run_id }}
           restore-keys: |
-            librewolf-build-${{ runner.os }}-${{ hashFiles('srcpkgs/librewolf/template', 'srcpkgs/librewolf/files/**', 'srcpkgs/librewolf/patches/**') }}-
+            librewolf-build-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ hashFiles('srcpkgs/librewolf/template', 'srcpkgs/librewolf/files/**', 'srcpkgs/librewolf/patches/**') }}-
 
       - name: Validate and build package
         env:
@@ -305,7 +383,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.package }}-x86_64-musl
+          name: ${{ matrix.package }}-${{ matrix.libc }}
           path: dist/*.xbps
           if-no-files-found: ignore
           compression-level: 0
@@ -315,8 +393,8 @@ jobs:
     name: Publish available XBPS packages
     # Successful matrix legs remain publishable when another package fails.
     # Skip cancelled runs and runs whose validation did not pass.
-    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.validate.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
-    needs: [validate, build]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.package != 'none' && needs.validate.result == 'success' && needs.prepare.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    needs: [validate, prepare, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -324,7 +402,6 @@ jobs:
       - name: Download all available package artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: "*-x86_64-musl"
           path: release-downloads
           merge-multiple: false
         # All selected builds may fail; in that case there is nothing to download.
@@ -335,25 +412,35 @@ jobs:
         shell: bash
         env:
           PACKAGE_SELECTION: ${{ inputs.package }}
+          LIBC_SELECTION: ${{ inputs.libc }}
         run: |
           set -euo pipefail
           mkdir -p release-downloads release-assets
 
           if [[ "$PACKAGE_SELECTION" == "all" ]]; then
-            expected_packages=(aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset)
+            expected_packages=(aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset)
           else
             expected_packages=("$PACKAGE_SELECTION")
+          fi
+
+          if [[ "$LIBC_SELECTION" == "both" ]]; then
+            selected_libcs=(glibc musl)
+          else
+            selected_libcs=("$LIBC_SELECTION")
           fi
 
           built_packages=()
           missing_packages=()
           for package in "${expected_packages[@]}"; do
-            artifact_dir="release-downloads/${package}-x86_64-musl"
-            if [[ -d "$artifact_dir" ]] && find "$artifact_dir" -type f -name '*.xbps' -print -quit | grep -q .; then
-              built_packages+=("$package")
-            else
-              missing_packages+=("$package")
-            fi
+            for libc in "${selected_libcs[@]}"; do
+              artifact_dir="release-downloads/${package}-${libc}"
+              label="${package} (${libc})"
+              if [[ -d "$artifact_dir" ]] && find "$artifact_dir" -type f -name '*.xbps' -print -quit | grep -q .; then
+                built_packages+=("$label")
+              else
+                missing_packages+=("$label")
+              fi
+            done
           done
 
           while IFS= read -r -d '' file; do
@@ -394,7 +481,7 @@ jobs:
           name: "Void XBPS packages build ${{ github.run_number }}"
           files: release-assets/*.xbps
           body: |
-            Target: x86_64-musl
+            Targets: ${{ inputs.libc == 'glibc' && 'x86_64 (glibc)' || (inputs.libc == 'musl' && 'x86_64-musl' || 'x86_64 (glibc), x86_64-musl') }}
 
             Packages with artifacts: ${{ steps.collect.outputs.built_packages || 'none' }}
             Selected packages without artifacts: ${{ steps.collect.outputs.missing_packages || 'none' }}

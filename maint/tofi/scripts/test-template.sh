@@ -17,7 +17,7 @@ grep -Eq '^version=[0-9]+\.[0-9]+\.[0-9]+$' "$template"
 grep -Eq '^revision=[0-9]+$' "$template"
 grep -Fq 'build_style=meson' "$template"
 grep -Fq 'configure_args="-Doptimization=2 -Db_lto=true"' "$template"
-grep -Fq 'archs="x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
 grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'makedepends+=" musl-fts-devel"' "$template"
 grep -Fq 'LDFLAGS+=" -lfts"' "$template"
@@ -49,4 +49,4 @@ if grep -Fq 'fix-32bit-tests.patch' "$template"; then
     exit 1
 fi
 
-echo "tofi Skylake/musl/LTO and device config checks passed"
+echo "tofi Skylake/glibc/musl/LTO and device config checks passed"

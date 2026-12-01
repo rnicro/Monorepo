@@ -2,4 +2,3 @@
 # Run once per labwc session, with D-Bus and XDG_RUNTIME_DIR available.
 # PipeWire's config snippets start WirePlumber and pipewire-pulse.
 pipewire >/dev/null 2>&1 &
-noctalia >/dev/null 2>&1 &

@@ -21,7 +21,7 @@ grep -Fq -- '--with-openssl' "$template"
 grep -Fq -- '--with-libexpat' "$template"
 grep -Fq -- '--without-gnutls' "$template"
 grep -Fq -- '--disable-libaria2' "$template"
-grep -Fq 'archs="x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
 grep -Fq 'lib32disabled=yes' "$template"
 grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'CXXFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
@@ -35,8 +35,8 @@ if grep -Eq '^(libaria2|libaria2-devel)_package\(\)' "$template"; then
 fi
 grep -Fq 'releases/download/release-' "$template"
 
-if grep -Eq 'march=native|mtune=native|x86_64-glibc|x86_64$' "$template"; then
-    echo "The package must remain Skylake-specific and x86_64-musl-only." >&2
+if grep -Eq 'march=native|mtune=native|x86_64-glibc|aarch64|i686' "$template"; then
+    echo "The package must remain Skylake-specific and limited to the two x86_64 ABIs." >&2
     exit 1
 fi
 
@@ -54,4 +54,4 @@ esac
 
 grep -Fq 'pkgname="release"' "$update"
 
-echo "aria2 CLI-only x86_64-musl / Skylake and HDD/ext4 checks passed"
+echo "aria2 CLI-only glibc/musl / Skylake and HDD/ext4 checks passed"

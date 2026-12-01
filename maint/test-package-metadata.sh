@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-packages=(aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset)
+packages=(aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset)
 
 for package in "${packages[@]}"; do
   template="srcpkgs/$package/template"
@@ -24,6 +24,11 @@ for package in "${packages[@]}"; do
   }
   [[ "$revision" =~ ^[1-9][0-9]*$ ]] || {
     echo "$package: invalid package revision: $revision" >&2
+    exit 1
+  }
+
+  grep -Fq 'archs="x86_64 x86_64-musl"' "$template" || {
+    echo "$package: template must support both x86_64 glibc and musl targets" >&2
     exit 1
   }
 
@@ -51,6 +56,11 @@ for package in "${packages[@]}"; do
   printf '%-14s version=%-12s revision=%s\n' "$package" "$version" "$revision"
 done
 
+[[ ! -e srcpkgs/noctalia/template ]] || {
+  echo "Noctalia has been removed from this package collection." >&2
+  exit 1
+}
+
 # Keep package metadata in the template and central maintenance documentation.
 # Per-package README files duplicated version/checksum information and drifted.
 package_readme="$(find srcpkgs -mindepth 2 -maxdepth 2 -type f \
@@ -60,4 +70,4 @@ package_readme="$(find srcpkgs -mindepth 2 -maxdepth 2 -type f \
   exit 1
 }
 
-echo "all package templates have valid metadata and checksums"
+echo "all eight package templates support glibc/musl and have valid metadata/checksums"

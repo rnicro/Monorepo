@@ -15,7 +15,7 @@ if grep -Eq 'xorg-server-xwayland|xwayland=enabled' "$template"; then
     exit 1
 fi
 grep -Fq -- '-Dsystemd-session=disabled' "$template"
-grep -Fq 'archs="x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
 grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
@@ -31,4 +31,4 @@ case "$checksum" in
         ;;
 esac
 
-echo "labwc release, wlroots ABI and musl session checks passed"
+echo "labwc release, wlroots ABI and Wayland session checks passed"

@@ -47,24 +47,30 @@ export FAKE_TARGET="x86_64-musl"
 export XBPS_TARGET_ARCH=x86_64-musl
 export XBPS_INSTALL_LOG="$tmp/xbps-install.log"
 
-bash "$repo_root/maint/check-updates.sh" --cache-only "$void_packages"
-grep -Fq -- '-Sy' "$XBPS_INSTALL_LOG"
-grep -Fq -- '-un' "$XBPS_INSTALL_LOG"
-if grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"; then
-  echo "cache check unexpectedly downloaded package upgrades" >&2
-  exit 1
-fi
+for target in x86_64 x86_64-musl; do
+  export FAKE_TARGET="$target"
+  export XBPS_TARGET_ARCH="$target"
 
-: > "$XBPS_INSTALL_LOG"
-bash "$repo_root/maint/check-updates.sh" --cache-only --download-cache "$void_packages"
-grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"
+  : > "$XBPS_INSTALL_LOG"
+  bash "$repo_root/maint/check-updates.sh" --cache-only "$void_packages"
+  grep -Fq -- '-Sy' "$XBPS_INSTALL_LOG"
+  grep -Fq -- '-un' "$XBPS_INSTALL_LOG"
+  if grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"; then
+    echo "$target cache check unexpectedly downloaded package upgrades" >&2
+    exit 1
+  fi
 
-: > "$XBPS_INSTALL_LOG"
-bash "$repo_root/maint/check-updates.sh" --source-only "$void_packages" > "$tmp/source-report.log"
-[[ ! -s "$XBPS_INSTALL_LOG" ]]
-[[ "$(grep -c '^--- ' "$tmp/source-report.log")" -eq 9 ]]
-for package in aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset; do
-  [[ -s "$void_packages/srcpkgs/$package/template" ]]
+  : > "$XBPS_INSTALL_LOG"
+  bash "$repo_root/maint/check-updates.sh" --cache-only --download-cache "$void_packages"
+  grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"
+
+  : > "$XBPS_INSTALL_LOG"
+  bash "$repo_root/maint/check-updates.sh" --source-only "$void_packages" > "$tmp/source-report-$target.log"
+  [[ ! -s "$XBPS_INSTALL_LOG" ]]
+  [[ "$(grep -c '^--- ' "$tmp/source-report-$target.log")" -eq 8 ]]
+  for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
+    [[ -s "$void_packages/srcpkgs/$package/template" ]]
+  done
 done
 
 echo "source update checks and download-only binary-cache checks passed"

@@ -1,6 +1,6 @@
 # rnicro Void packages
 
-Custom XBPS source packages for Void Linux.
+Custom XBPS source packages for Void Linux, built for both supported x86_64 C library ABIs (`x86_64` for glibc, `x86_64-musl` for musl).
 
 ## Packages
 
@@ -11,7 +11,6 @@ Custom XBPS source packages for Void Linux.
 | [labwc](srcpkgs/labwc/) | Wayland stacking compositor |
 | [librewolf](srcpkgs/librewolf/) | Privacy-focused Firefox-based browser |
 | [linux7.3](srcpkgs/linux7.3/) | Custom Linux kernel and headers |
-| [noctalia](srcpkgs/noctalia/) | Wayland desktop shell |
 | [tofi](srcpkgs/tofi/) | Wayland application launcher |
 | [velotype](srcpkgs/velotype/) | Native Markdown editor |
 | [wlsunset](srcpkgs/wlsunset/) | Wayland colour-temperature utility |

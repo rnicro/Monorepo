@@ -25,6 +25,14 @@ require_action() {
 
 # Every package build must enable the compiler cache.
 require_line 'XBPS_CCACHE: "1"'
+require_line 'libc:'
+require_line 'default: glibc'
+require_line '          - glibc'
+require_line '          - musl'
+require_line '          - both'
+require_line 'XBPS_TARGET_ARCH: ${{ matrix.libc == '\''glibc'\'' && '\''x86_64'\'' || '\''x86_64-musl'\'' }}'
+require_line 'name: Prepare ${{ matrix.libc }} dependency cache'
+require_line 'libc: ${{ fromJSON(inputs.libc == '\''both'\'' && '\''["glibc","musl"]'\'' || format('\''["{0}"]'\'', inputs.libc)) }}'
 
 # Serial execution is required because GitHub caches are immutable snapshots:
 # each package must finish/save before the next one restores the shared prefix.
@@ -37,6 +45,7 @@ require_line 'void-packages/hostdir/ccache'
 
 # The cache key is unique per job but its restore prefix is shared across packages.
 require_line 'key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-${{ matrix.package }}'
+require_line 'name: ${{ matrix.package }}-${{ matrix.libc }}'
 require_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-'
 
 # Upload only the current build output. The shared local binary repository is a
@@ -58,9 +67,10 @@ if grep -Fq 'hostdir/binpkgs/**/*.xbps' <<< "$artifact_block"; then
   exit 1
 fi
 
-# The update check must finish in validation before the build matrix starts.
-require_line 'name: Check upstream releases and refresh build dependency cache'
-require_line 'maint/check-updates.sh --download-cache'
+# Source checks finish in validation; target-specific cache prefetch finishes in prepare.
+require_line 'name: Check upstream package versions'
+require_line 'maint/check-updates.sh --source-only'
+require_line 'maint/check-updates.sh --cache-only --download-cache'
 
 # Manual builds publish available package artifacts even when one matrix leg fails.
 require_line 'name: Publish available XBPS packages'
@@ -68,6 +78,8 @@ require_line "always() && github.ref == 'refs/heads/main'"
 require_line "needs.build.result == 'success' || needs.build.result == 'failure'"
 require_line 'continue-on-error: true'
 require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
+require_line 'LIBC_SELECTION: ${{ inputs.libc }}'
+require_line 'selected_libcs=(glibc musl)'
 require_line "if: steps.collect.outputs.has_packages == 'true'"
 require_action 'softprops/action-gh-release'
 require_line 'body: |'
