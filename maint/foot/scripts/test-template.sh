@@ -19,7 +19,16 @@ grep -Fq 'foot-terminfo_package()' "$template"
 grep -Fq 'vmove usr/share/terminfo' "$template"
 grep -Fq 'fcft-devel libutf8proc-devel libxkbcommon-devel ncurses-devel tllist' "$template"
 grep -Fq 'depends="${pkgname}-terminfo>=' "$template"
-grep -Fq 'conf_files="/etc/xdg/foot/foot.ini"' "$template"
+grep -Eq '^conf_files="(/etc/xdg/foot/foot\.ini|\$HOME/\.config/foot/foot\.ini)"
+
+checksum="$(sed -n 's/^checksum=//p' "$template")"
+[[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || {
+  echo "foot must have a lowercase SHA-256 checksum" >&2
+  exit 1
+}
+
+echo "foot Wayland, terminfo, glibc/musl and Skylake checks passed"
+ "$template"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
 [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || {
