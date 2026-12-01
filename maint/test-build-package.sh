@@ -48,6 +48,12 @@ case "$*" in
     output="hostdir/binpkgs/brightnessctl-${version}_${revision}.${target_arch}.xbps"
     printf '%s\n' 'mock package for brightnessctl' > "$output"
     ;;
+  "pkg dwl")
+    test -f hostdir/bootstrap-complete
+    version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/dwl/template")"
+    revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/dwl/template")"
+    printf '%s\n' 'mock dwl compositor' > "hostdir/binpkgs/dwl-${version}_${revision}.${target_arch}.xbps"
+    ;;
   "pkg foot")
     test -f hostdir/bootstrap-complete
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/foot/template")"
@@ -142,6 +148,17 @@ for target_arch in x86_64 x86_64-musl; do
   bash "$repo_root/maint/build-package.sh" foot "$void_packages"
   [[ -s "$dist_dir/foot-${version}_${revision}.${target_arch}.xbps" ]]
   [[ -s "$dist_dir/foot-terminfo-${version}_${revision}.${target_arch}.xbps" ]]
+done
+
+# dwl emits one compositor package for both supported ABIs.
+version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/dwl/template")"
+revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/dwl/template")"
+for target_arch in x86_64 x86_64-musl; do
+  export XBPS_TARGET_ARCH="$target_arch"
+  bash "$repo_root/maint/build-package.sh" dwl "$void_packages"
+  dwl_file="$dist_dir/dwl-${version}_${revision}.${target_arch}.xbps"
+  [[ -s "$dwl_file" ]]
+  grep -Fq 'mock dwl compositor' "$dwl_file"
 done
 
 echo "shared build helper overlay/bootstrap/artifact tests passed"
