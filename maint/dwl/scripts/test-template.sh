@@ -10,7 +10,7 @@ files_dir="srcpkgs/dwl/files"
 bash -n "$template"
 
 grep -Fxq 'pkgname=dwl' "$template"
-grep -Fxq 'version=0.9.20261201.102658' "$template"
+grep -Fxq 'version=0.9' "$template"
 grep -Fxq 'revision=1' "$template"
 grep -Fq 'build_style=gnu-makefile' "$template"
 grep -Fq 'wlroots0.20-devel' "$template"
@@ -36,4 +36,4 @@ done
 
 grep -Fq '[Desktop Entry]' "$files_dir/dwl.desktop"
 grep -Fq 'Exec=dwl' "$files_dir/dwl.desktop"
-echo "dwl 0.9 archive version, timestamp, source pin, checksum, session entry and license checks passed"
+echo "dwl 0.9 version, source pin, checksum, session entry and license checks passed"
