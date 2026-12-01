@@ -19,7 +19,7 @@ grep -Fq 'foot-terminfo_package()' "$template"
 grep -Fq 'vmove usr/share/terminfo' "$template"
 grep -Fq 'fcft-devel libutf8proc-devel libxkbcommon-devel ncurses-devel tllist' "$template"
 grep -Fq 'depends="${pkgname}-terminfo>=' "$template"
-grep -Eq '^conf_files="(/etc/xdg/foot/foot\.ini|\$HOME/\.config/foot/foot\.ini)"$' "$template"
+grep -Eq '^conf_files="(/etc/xdg/foot/foot\.ini)"$' "$template"
 
 checksum="$(sed -n 's/^checksum=//p' "$template")"
 [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || {
