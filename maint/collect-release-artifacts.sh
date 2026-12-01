@@ -8,7 +8,7 @@ asset_dir="${ASSET_DIR:-release-assets}"
 github_output="${GITHUB_OUTPUT:?GITHUB_OUTPUT is required}"
 
 if [[ "$package_selection" == all ]]; then
-  expected_packages=(aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset)
+  expected_packages=(aria2 brightnessctl dwl foot labwc librewolf linux7.3 tofi velotype wlsunset)
 else
   expected_packages=("$package_selection")
 fi
@@ -22,7 +22,7 @@ esac
 
 for package in "${expected_packages[@]}"; do
   case "$package" in
-    aria2|brightnessctl|foot|labwc|librewolf|linux7.3|tofi|velotype|wlsunset) ;;
+    aria2|brightnessctl|dwl|foot|labwc|librewolf|linux7.3|tofi|velotype|wlsunset) ;;
     *) echo "Unsupported package selection: $package" >&2; exit 2 ;;
   esac
 done
