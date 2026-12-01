@@ -44,7 +44,7 @@ on:
         description: Select the target C library ABI
         type: choice
         required: true
-        default: musl
+        default: glibc
         options:
           - glibc
           - musl
