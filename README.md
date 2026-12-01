@@ -1,6 +1,6 @@
 # rnicro Void packages
 
-Custom XBPS source packages for Void Linux, targeting `x86_64-musl`.
+Custom XBPS source packages for Void Linux.
 
 ## Packages
 
