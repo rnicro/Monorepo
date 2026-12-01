@@ -19,7 +19,7 @@ XBPS_TARGET_ARCH=x86_64-musl bash maint/build-package.sh tofi ../void-packages
 XBPS_TARGET_ARCH=x86_64 bash maint/build-package.sh tofi ../void-packages
 ```
 
-Replace `tofi` with `aria2`, `brightnessctl`, `foot`, `labwc`, `librewolf`, `linux7.3`, `velotype` or `wlsunset`. Void names the glibc x86_64 target `x86_64` and its musl target `x86_64-musl`. The helper validates the package, overlays its complete local directory into Void's `srcpkgs/`, prepares pinned source inputs, and copies architecture-suffixed packages into `dist/`. Running it once per target keeps both ABI outputs in the same directory.
+Replace `tofi` with `aria2`, `brightnessctl`, `dwl`, `foot`, `labwc`, `librewolf`, `linux7.3`, `velotype` or `wlsunset`. Void names the glibc x86_64 target `x86_64` and its musl target `x86_64-musl`. The helper validates the package, overlays its complete local directory into Void's `srcpkgs/`, prepares pinned source inputs, and copies architecture-suffixed packages into `dist/`. Running it once per target keeps both ABI outputs in the same directory.
 
 The host must have the normal tools required by `xbps-src` and a working `xbps-install`. GitHub Actions installs Void's static xbps tools automatically. For other host/target combinations, follow Void's current `xbps-src` cross-build guidance.
 
