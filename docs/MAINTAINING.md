@@ -36,7 +36,7 @@ The recipes target both `x86_64` (glibc) and `x86_64-musl` (musl). Void uses `x8
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` validates local templates and refreshes binary dependency caches; it does not run upstream version checks for packages maintained in this repository. Manual dispatch selects one package or all packages, plus `glibc`, `musl` or `both`; selecting package `none` runs validation only. ABI-specific preparation jobs refresh the corresponding binary dependency caches before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
+`.github/workflows/build.yml` validates local templates, prepares binary dependency caches, and dispatches the selected package builds; `.github/workflows/build-abi.yml` runs one ABI's package matrix. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages, plus `glibc`, `musl` or `both`; selecting package `none` runs validation only. ABI-specific preparation jobs refresh the corresponding binary dependency caches before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
 
 The build workflow maintains these caches:
 
@@ -44,7 +44,7 @@ The build workflow maintains these caches:
 - **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` checks only binary dependencies from the configured Void repositories: it refreshes the build chroot's repository indexes with `xbps-install -Sy`, previews available upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. It does not run `xbps-src update-check` for this repository's packages. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
 - **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
-- **Shared cache ordering:** a preparation job refreshes repository indexes and pre-downloads binary upgrades separately for each selected ABI. Package builds are serialized so each job saves its additions before the next package restores the same ABI-specific cache prefix. Keys include the exact Void `master` commit and target architecture.
+- **Shared cache ordering:** a preparation job refreshes repository indexes and pre-downloads binary upgrades separately for each selected ABI. Package jobs are serialized within each ABI lane, so each job saves its additions before the next package restores the same ABI-specific cache prefix. When `both` is selected, the glibc and musl lanes run concurrently because their caches are separated by target architecture. Keys include the exact Void `master` commit and target architecture.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
@@ -55,7 +55,7 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 ## What to update when changing the build
 
 - Keep package-specific commands and flags in the package template or its helper.
-- Keep validation, checkout, xbps installation, caching, building and artifact upload in the single `.github/workflows/build.yml` workflow.
+- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the per-ABI package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-abi.yml`.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
 
