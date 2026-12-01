@@ -1,11 +1,6 @@
 # rnicro Void packages
 
-Custom XBPS source packages for Void Linux, built for both supported x86_64 C library ABIs.
-
-- `x86_64`: glibc
-- `x86_64-musl`: musl
-
-Choose glibc, musl, or both in **Actions → Build Void packages → Run workflow**. The default remains musl. Install only the package whose ABI matches the target system.
+Custom XBPS source packages for Void Linux, built for both supported x86_64 C library ABIs (`x86_64` for glibc, `x86_64-musl` for musl).
 
 ## Packages
 
