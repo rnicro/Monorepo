@@ -26,7 +26,7 @@ require_action() {
 # Every package build must enable the compiler cache.
 require_line 'XBPS_CCACHE: "1"'
 require_line 'libc:'
-require_line 'default: musl'
+require_line 'default: glibc'
 require_line '          - glibc'
 require_line '          - musl'
 require_line '          - both'
