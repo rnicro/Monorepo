@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-packages=(aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset)
+packages=(aria2 brightnessctl dwl foot labwc librewolf linux7.3 tofi velotype wlsunset)
 
 for package in "${packages[@]}"; do
   template="srcpkgs/$package/template"
@@ -70,4 +70,4 @@ package_readme="$(find srcpkgs -mindepth 2 -maxdepth 2 -type f \
   exit 1
 }
 
-echo "all nine package templates support glibc/musl and have valid metadata/checksums"
+echo "all ten package templates support glibc/musl and have valid metadata/checksums"
