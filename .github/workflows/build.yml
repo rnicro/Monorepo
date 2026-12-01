@@ -169,11 +169,6 @@ jobs:
           bash maint/test-check-updates.sh
           git diff --check
 
-      - name: Check upstream package versions
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash maint/check-updates.sh --source-only "$GITHUB_WORKSPACE/void-packages" | tee update-report.txt
 
   prepare:
     name: Prepare ${{ matrix.libc }} dependency cache
@@ -254,7 +249,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash maint/check-updates.sh --cache-only --download-cache "$GITHUB_WORKSPACE/void-packages"
+          bash maint/check-updates.sh --download-cache "$GITHUB_WORKSPACE/void-packages"
 
   build:
     name: Build ${{ matrix.package }} (${{ matrix.libc }})

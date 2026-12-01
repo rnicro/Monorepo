@@ -68,10 +68,12 @@ if grep -Fq 'hostdir/binpkgs/**/*.xbps' <<< "$artifact_block"; then
   exit 1
 fi
 
-# Source checks finish in validation; target-specific cache prefetch finishes in prepare.
-require_line 'name: Check upstream package versions'
-require_line 'maint/check-updates.sh --source-only'
-require_line 'maint/check-updates.sh --cache-only --download-cache'
+# Only binary dependency caches are refreshed; local package templates are not update-checked.
+require_line 'maint/check-updates.sh --download-cache'
+if grep -Eq 'update-check|--source-only|Check upstream package versions' "$workflow"; then
+  echo "Workflow must not run upstream version checks for repository packages." >&2
+  exit 1
+fi
 
 # Manual builds publish available package artifacts even when one matrix leg fails.
 require_line 'name: Publish available XBPS packages'
@@ -95,4 +97,4 @@ require_line 'foot'
 require_line 'permissions:'
 require_line 'contents: write'
 
-echo "shared dependency caches, pre-build update checks and public release checks passed"
+echo "shared dependency caches, binary dependency cache checks and public release checks passed"

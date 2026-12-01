@@ -33,7 +33,7 @@ grep -Fq 'validate-config.sh' "$template"
 checksums="$(sed -n '/^checksum="/,/"/p' "$template" | grep -Eo '[0-9a-f]{64}')"
 [[ "$(printf '%s\n' "$checksums" | wc -l)" -eq 2 ]]
 grep -Fq '87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953' <<< "$checksums"
-grep -Fq '11f630161b995ae31bbf79e9056e22b291bd47a389c9ad542091b4f342616718' <<< "$checksums"
+grep -Fq '7a53f55a22c96e36e092bc48b503762825fcb8992c24cae7dc25be5175ead9dc' <<< "$checksums"
 
 sh srcpkgs/linux7.3/files/validate-config.sh srcpkgs/linux7.3/files/x86_64-dotconfig-custom
 echo "linux7.3 x86_64 glibc/musl template and kernel configuration checks passed"
