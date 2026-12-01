@@ -56,7 +56,7 @@ for package in "${expected_packages[@]}"; do
       esac
     done
 
-    if ((${#matches[@]} == 0));
+    if ((${#matches[@]} == 0)); then
       missing_packages+=("$label")
       continue
     fi
@@ -94,6 +94,6 @@ echo "has_packages=true" >> "$github_output"
 echo "Publishing $count unique XBPS package(s):"
 printf '%s\n' "${assets[@]##*/}" | sort
 echo "Package jobs with artifacts: ${built_packages[*]}"
-if ((${#missing_packages[@]} > 0));
+if ((${#missing_packages[@]} > 0)); then
   echo "::warning::No matching XBPS artifacts were found for: ${missing_packages[*]}"
 fi
