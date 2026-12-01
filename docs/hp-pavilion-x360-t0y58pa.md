@@ -28,8 +28,8 @@ The target system has a mechanical SATA HDD and an ext4 root partition, as confi
   touchscreen and touchpad drivers remain enabled.
 - **labwc** is the Wayland compositor. Its template explicitly disables
   Xwayland and does not install an Xwayland server dependency.
-- **tofi** is the Wayland application launcher; **wlsunset** is a Wayland
-  colour-temperature utility; **brightnessctl** controls kernel-exposed
+- **foot** is the lightweight Wayland terminal emulator; **tofi** is the application
+  launcher; **wlsunset** is a Wayland colour-temperature utility; **brightnessctl** controls kernel-exposed
   backlight devices.
 - **librewolf** launches with the GTK Wayland backend forced. Its audio client
   uses PipeWire's PulseAudio-protocol service, not the PulseAudio daemon.
@@ -120,7 +120,7 @@ utilities as needed:
 
 ```sh
 sudo xbps-install -S linux7.3 linux7.3-headers linux-firmware \
-  linux-firmware-intel labwc tofi librewolf brightnessctl \
+  linux-firmware-intel labwc foot tofi librewolf brightnessctl \
   wlsunset aria2 velotype pipewire zramen
 ```
 

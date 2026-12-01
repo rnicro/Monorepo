@@ -34,6 +34,7 @@ on:
           - all
           - aria2
           - brightnessctl
+          - foot
           - labwc
           - librewolf
           - linux7.3
@@ -140,7 +141,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
+          for package in aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
             echo "::group::$package"
             bash "maint/$package/scripts/test-template.sh"
             echo "::endgroup::"
@@ -159,7 +160,8 @@ jobs:
           set -euo pipefail
           bash -n maint/build-package.sh
           bash maint/test-build-package.sh
-          for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
+          bash maint/test-collect-release-artifacts.sh
+          for package in aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
             test -s "srcpkgs/$package/template"
           done
           bash maint/test-workflow-cache.sh
@@ -263,7 +265,7 @@ jobs:
       # Each job saves the updated shared package cache before the next package restores it.
       max-parallel: 1
       matrix:
-        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
+        package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","foot","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
         libc: ${{ fromJSON(inputs.libc == 'both' && '["glibc","musl"]' || format('["{0}"]', inputs.libc)) }}
     concurrency:
       group: xbps-build-${{ matrix.package }}-${{ matrix.libc }}-${{ github.ref }}
@@ -399,6 +401,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out package collection
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Download all available package artifacts
         uses: actions/download-artifact@v8
         with:
@@ -409,69 +416,12 @@ jobs:
 
       - name: Collect unique XBPS packages
         id: collect
-        shell: bash
         env:
           PACKAGE_SELECTION: ${{ inputs.package }}
           LIBC_SELECTION: ${{ inputs.libc }}
-        run: |
-          set -euo pipefail
-          mkdir -p release-downloads release-assets
-
-          if [[ "$PACKAGE_SELECTION" == "all" ]]; then
-            expected_packages=(aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset)
-          else
-            expected_packages=("$PACKAGE_SELECTION")
-          fi
-
-          if [[ "$LIBC_SELECTION" == "both" ]]; then
-            selected_libcs=(glibc musl)
-          else
-            selected_libcs=("$LIBC_SELECTION")
-          fi
-
-          built_packages=()
-          missing_packages=()
-          for package in "${expected_packages[@]}"; do
-            for libc in "${selected_libcs[@]}"; do
-              artifact_dir="release-downloads/${package}-${libc}"
-              label="${package} (${libc})"
-              if [[ -d "$artifact_dir" ]] && find "$artifact_dir" -type f -name '*.xbps' -print -quit | grep -q .; then
-                built_packages+=("$label")
-              else
-                missing_packages+=("$label")
-              fi
-            done
-          done
-
-          while IFS= read -r -d '' file; do
-            name="${file##*/}"
-            destination="release-assets/$name"
-            if [[ -e "$destination" ]]; then
-              if ! cmp -s -- "$file" "$destination"; then
-                echo "Conflicting compiled packages have the same filename: $name" >&2
-                exit 1
-              fi
-              continue
-            fi
-            cp -- "$file" "$destination"
-          done < <(find release-downloads -type f -name '*.xbps' -print0)
-
-          count="$(find release-assets -maxdepth 1 -type f -name '*.xbps' | wc -l | tr -d ' ')"
-          echo "built_packages=${built_packages[*]}" >> "$GITHUB_OUTPUT"
-          echo "missing_packages=${missing_packages[*]}" >> "$GITHUB_OUTPUT"
-          if [[ "$count" -eq 0 ]]; then
-            echo "has_packages=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No selected package produced an XBPS artifact; no release will be created."
-            exit 0
-          fi
-
-          echo "has_packages=true" >> "$GITHUB_OUTPUT"
-          echo "Publishing $count unique XBPS package(s):"
-          find release-assets -maxdepth 1 -type f -name '*.xbps' -printf '%f\n' | sort
-          echo "Package jobs with artifacts: ${built_packages[*]}"
-          if (("${#missing_packages[@]}" > 0)); then
-            echo "::warning::No artifact was uploaded for: ${missing_packages[*]}"
-          fi
+          DOWNLOAD_DIR: release-downloads
+          ASSET_DIR: release-assets
+        run: bash maint/collect-release-artifacts.sh
 
       - name: Publish available packages to GitHub Releases
         if: steps.collect.outputs.has_packages == 'true'

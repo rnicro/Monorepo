@@ -23,8 +23,8 @@ grep -Fq -- '--without-gnutls' "$template"
 grep -Fq -- '--disable-libaria2' "$template"
 grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
 grep -Fq 'lib32disabled=yes' "$template"
-grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
-grep -Fq 'CXXFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
+grep -Fq 'CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"' "$template"
+grep -Fq 'CXXFLAGS+=" -march=skylake -mtune=skylake -fno-plt"' "$template"
 [ -s "examples/aria2/hp-pavilion-hdd-ext4.conf" ]
 grep -Fq 'file-allocation=falloc' examples/aria2/hp-pavilion-hdd-ext4.conf
 grep -Fq 'c-ares-devel expat-devel gmp-devel openssl-devel sqlite-devel' "$template"

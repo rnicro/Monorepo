@@ -67,8 +67,8 @@ for target in x86_64 x86_64-musl; do
   : > "$XBPS_INSTALL_LOG"
   bash "$repo_root/maint/check-updates.sh" --source-only "$void_packages" > "$tmp/source-report-$target.log"
   [[ ! -s "$XBPS_INSTALL_LOG" ]]
-  [[ "$(grep -c '^--- ' "$tmp/source-report-$target.log")" -eq 8 ]]
-  for package in aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset; do
+  [[ "$(grep -c '^--- ' "$tmp/source-report-$target.log")" -eq 9 ]]
+  for package in aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
     [[ -s "$void_packages/srcpkgs/$package/template" ]]
   done
 done

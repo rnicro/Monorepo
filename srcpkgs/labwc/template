@@ -3,7 +3,8 @@ pkgname=labwc
 version=0.20.3
 revision=1
 build_style=meson
-configure_args="-Dsystemd-session=disabled
+configure_args="-Doptimization=2 -Db_lto=true
+ -Dsystemd-session=disabled
  -Dxwayland=disabled
  -Dicon=disabled
  -Dsvg=disabled
@@ -26,7 +27,7 @@ archs="x86_64 x86_64-musl"
 lib32disabled=yes
 
 # Build for the laptop CPU rather than the CI runner.
-CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"
+CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"
 
 post_install() {
 	vlicense LICENSE

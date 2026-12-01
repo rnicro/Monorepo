@@ -138,14 +138,18 @@ _velotype_calculate_cargo_jobs() {
 _velotype_set_build_env() {
 	local visible_cpus memory_limit_kib
 	# Keep target tuning applied if install recompiles in a separate phase.
-	case " ${CFLAGS:-}" in
-		*" -O2 -march=skylake") ;;
-		*) export CFLAGS="${CFLAGS:-} -O2 -march=skylake" ;;
-	esac
-	case " ${CXXFLAGS:-}" in
-		*" -O2 -march=skylake") ;;
-		*) export CXXFLAGS="${CXXFLAGS:-} -O2 -march=skylake" ;;
-	esac
+	local flag
+	for flag in -march=skylake -mtune=skylake -fno-plt; do
+		case " ${CFLAGS:-} " in
+			*" $flag "*) ;;
+			*) CFLAGS="${CFLAGS:-} $flag" ;;
+		esac
+		case " ${CXXFLAGS:-} " in
+			*" $flag "*) ;;
+			*) CXXFLAGS="${CXXFLAGS:-} $flag" ;;
+		esac
+	done
+	export CFLAGS CXXFLAGS
 	case " ${RUSTFLAGS:-}" in
 		*" -C target-cpu=skylake") ;;
 		*) export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=skylake" ;;
