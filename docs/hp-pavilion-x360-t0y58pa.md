@@ -8,7 +8,7 @@ not a claim that the packages have already been tested on the physical laptop.
 
 | Component | Detected device | Software implication |
 | --- | --- | --- |
-| CPU | Intel Core i3-6100U, 2.30 GHz (Skylake) | Build target is `x86_64-musl` with Skylake compiler tuning |
+| CPU | Intel Core i3-6100U, 2.30 GHz (Skylake) | Build targets are `x86_64` (glibc) or `x86_64-musl` (musl), both with Skylake compiler tuning |
 | Memory | 4 GiB DDR3-1600 | Keep browser process and cache use modest |
 | Graphics | Intel HD Graphics 520 (Skylake GT2) | Kernel `i915` DRM driver and Mesa userspace |
 | Wi-Fi | Intel Wireless 3165 | Kernel `iwlwifi` / `iwlmvm` modules and firmware |
@@ -28,8 +28,6 @@ The target system has a mechanical SATA HDD and an ext4 root partition, as confi
   touchscreen and touchpad drivers remain enabled.
 - **labwc** is the Wayland compositor. Its template explicitly disables
   Xwayland and does not install an Xwayland server dependency.
-- **noctalia** is the desktop shell on top of labwc. It has native Wayland
-  dependencies and uses PipeWire/WirePlumber for media features.
 - **tofi** is the Wayland application launcher; **wlsunset** is a Wayland
   colour-temperature utility; **brightnessctl** controls kernel-exposed
   backlight devices.
@@ -40,9 +38,10 @@ The target system has a mechanical SATA HDD and an ext4 root partition, as confi
 - **aria2** is a command-line downloader and has no graphical display or audio
   backend. Its binary is still tuned for the target Skylake CPU.
 
-The recipes are limited to `x86_64-musl`. Any binary using
-`-march=skylake` requires a Skylake-compatible or newer Intel CPU; it is not
-a generic x86_64 build.
+The recipes support both `x86_64` (glibc) and `x86_64-musl` (musl). Select the
+libc ABI when building; each produces a distinct binary package. Any binary
+using `-march=skylake` requires a Skylake-compatible or newer Intel CPU; it is
+not a generic x86_64 build.
 
 ## HDD and ext4 tuning
 
@@ -83,7 +82,7 @@ For persistence with Void's runit init, add `sysctl --system` to the existing `/
 
 ## Wayland session startup
 
-Copy `examples/labwc/autostart` to `~/.config/labwc/autostart` and make it executable. Use it only if PipeWire and Noctalia are not already started by another session autostart mechanism. Start labwc with a user D-Bus session and a valid `XDG_RUNTIME_DIR`.
+Copy `examples/labwc/autostart` to `~/.config/labwc/autostart` and make it executable if PipeWire is not already started by another session autostart mechanism. Start labwc with a user D-Bus session and a valid `XDG_RUNTIME_DIR`.
 
 ## PipeWire session setup
 
@@ -121,7 +120,7 @@ utilities as needed:
 
 ```sh
 sudo xbps-install -S linux7.3 linux7.3-headers linux-firmware \
-  linux-firmware-intel labwc noctalia tofi librewolf brightnessctl \
+  linux-firmware-intel labwc tofi librewolf brightnessctl \
   wlsunset aria2 velotype pipewire zramen
 ```
 

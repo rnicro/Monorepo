@@ -15,19 +15,22 @@ if [[ "$void_packages" != /* ]]; then
 fi
 
 usage() {
-  echo "Usage: bash maint/build-package.sh <package> [void-packages-directory]" >&2
+  echo "Usage: XBPS_TARGET_ARCH=x86_64|x86_64-musl bash maint/build-package.sh <package> [void-packages-directory]" >&2
   exit 2
 }
 
 case "$package" in
-  aria2|brightnessctl|labwc|librewolf|linux7.3|noctalia|tofi|velotype|wlsunset) ;;
+  aria2|brightnessctl|labwc|librewolf|linux7.3|tofi|velotype|wlsunset) ;;
   *) usage ;;
 esac
 
-if [[ "$target_arch" != x86_64-musl ]]; then
-  echo "This package collection currently supports x86_64-musl only." >&2
-  exit 1
-fi
+case "$target_arch" in
+  x86_64|x86_64-musl) ;;
+  *)
+    echo "Unsupported target: $target_arch (choose x86_64 for glibc or x86_64-musl for musl)." >&2
+    exit 1
+    ;;
+esac
 if [[ ! -x "$void_packages/xbps-src" ]]; then
   echo "Void build tree not found: $void_packages" >&2
   echo "Clone https://github.com/void-linux/void-packages.git first." >&2
@@ -67,10 +70,10 @@ case "$package" in
     ;;
 esac
 
-# Remove previous outputs for this package before building, so a failed retry
-# cannot leave stale .xbps files for the workflow's always-run artifact upload.
+# Remove only this target ABI's previous outputs. Keep the other ABI's package
+# files beside them so local "both" builds can share one dist directory.
 mkdir -p -- "$dist_dir"
-rm -f -- "$dist_dir"/"$package"-*.xbps
+rm -f -- "$dist_dir"/"$package"-*."$target_arch".xbps
 
 # binary-bootstrap is safe to re-run; xbps-src reuses its existing bootstrap.
 (

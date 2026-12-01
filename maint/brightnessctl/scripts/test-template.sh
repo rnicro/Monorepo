@@ -14,7 +14,7 @@ grep -Fq 'build_style=gnu-makefile' "$template"
 grep -Fq 'make_use_env=yes' "$template"
 grep -Fq 'make_install_args="UDEVDIR=/usr/lib/udev/rules.d"' "$template"
 grep -Fq 'hostmakedepends="pkg-config"' "$template"
-grep -Fq 'archs="x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
 grep -Fq 'CFLAGS+=" -O2 -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'https://github.com/Hummer12007/brightnessctl/archive/${version}.tar.gz' "$template"
 grep -Fq 'license="MIT"' "$template"
@@ -36,9 +36,4 @@ version="$(sed -n 's/^version=//p' "$template")"
 revision="$(sed -n 's/^revision=//p' "$template")"
 [ -n "$version" ] && [ -n "$revision" ]
 
-if grep -Eq '^(archs|hostmakedepends)=.*(x86_64$|glibc|aarch64)' "$template"; then
-    echo "Unexpected target or dependency expansion in the package template." >&2
-    exit 1
-fi
-
-echo "brightnessctl x86_64-musl / Skylake package checks passed"
+echo "brightnessctl glibc/musl / Skylake package checks passed"

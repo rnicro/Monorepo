@@ -25,12 +25,19 @@ set -euo pipefail
   exit 65
 }
 
+[[ "$1" == "-A" ]] || {
+  echo "expected -A target argument: $*" >&2
+  exit 64
+}
+target_arch="$2"
+shift 2
+
 case "$*" in
-  "-A x86_64-musl binary-bootstrap")
+  "binary-bootstrap")
     mkdir -p hostdir/binpkgs
     : > hostdir/bootstrap-complete
     ;;
-  "-A x86_64-musl pkg brightnessctl")
+  "pkg brightnessctl")
     test -f hostdir/bootstrap-complete
     if [[ "${XBPS_TEST_FAIL_PACKAGE:-}" == brightnessctl ]]; then
       echo "simulated package build failure" >&2
@@ -38,20 +45,20 @@ case "$*" in
     fi
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
-    output="hostdir/binpkgs/brightnessctl-${version}_${revision}.x86_64-musl.xbps"
+    output="hostdir/binpkgs/brightnessctl-${version}_${revision}.${target_arch}.xbps"
     printf '%s\n' 'mock package for brightnessctl' > "$output"
     ;;
-  "-A x86_64-musl pkg linux7.3")
+  "pkg linux7.3")
     test -f hostdir/bootstrap-complete
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/linux7.3/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/linux7.3/template")"
     printf '%s\n' 'mock kernel package' > \
-      "hostdir/binpkgs/linux7.3-${version}_${revision}.x86_64-musl.xbps"
+      "hostdir/binpkgs/linux7.3-${version}_${revision}.${target_arch}.xbps"
     printf '%s\n' 'mock kernel headers package' > \
-      "hostdir/binpkgs/linux7.3-headers-${version}_${revision}.x86_64-musl.xbps"
+      "hostdir/binpkgs/linux7.3-headers-${version}_${revision}.${target_arch}.xbps"
     ;;
   *)
-    echo "unexpected xbps-src arguments: $*" >&2
+    echo "unexpected xbps-src arguments: -A $target_arch $*" >&2
     exit 64
     ;;
 esac
@@ -63,17 +70,27 @@ export XBPS_TARGET_ARCH=x86_64-musl
 export DIST_DIR="$dist_dir"
 export XBPS_TEST_REPO_ROOT="$repo_root"
 
-# A simple single-output utility validates the common overlay/build path.
-bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"
+# Build the same package for both ABIs and verify the architecture suffix.
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/brightnessctl/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/brightnessctl/template")"
-brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.x86_64-musl.xbps"
-[[ -s "$void_packages/srcpkgs/brightnessctl/template" ]]
-[[ -f "$void_packages/hostdir/bootstrap-complete" ]]
-[[ -s "$brightnessctl_file" ]]
-grep -Fq 'mock package for brightnessctl' "$brightnessctl_file"
+for target_arch in x86_64 x86_64-musl; do
+  export XBPS_TARGET_ARCH="$target_arch"
+  bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"
+  brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.${target_arch}.xbps"
+  [[ -s "$void_packages/srcpkgs/brightnessctl/template" ]]
+  [[ -f "$void_packages/hostdir/bootstrap-complete" ]]
+  [[ -s "$brightnessctl_file" ]]
+  grep -Fq 'mock package for brightnessctl' "$brightnessctl_file"
+done
 
-# A failed retry must remove an earlier package file before attempting the build.
+# Building one ABI must not overwrite or delete the other ABI's output.
+[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64.xbps" ]]
+[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64-musl.xbps" ]]
+
+# A failed retry must remove the earlier architecture-specific output.
+target_arch=x86_64-musl
+export XBPS_TARGET_ARCH="$target_arch"
+brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.${target_arch}.xbps"
 printf '%s\n' 'stale package from an earlier run' > "$brightnessctl_file"
 export XBPS_TEST_FAIL_PACKAGE=brightnessctl
 if bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"; then
@@ -85,16 +102,29 @@ unset XBPS_TEST_FAIL_PACKAGE
   echo "stale XBPS output survived a failed build attempt" >&2
   exit 1
 }
+[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64.xbps" ]] || {
+  echo "failed musl retry removed the valid glibc output" >&2
+  exit 1
+}
 
-# The kernel recipe emits two versioned packages; both must reach the artifact directory.
-bash "$repo_root/maint/build-package.sh" linux7.3 "$void_packages"
+# The custom kernel recipe emits kernel and headers for both libc targets.
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/linux7.3/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/linux7.3/template")"
-kernel_file="$dist_dir/linux7.3-${version}_${revision}.x86_64-musl.xbps"
-headers_file="$dist_dir/linux7.3-headers-${version}_${revision}.x86_64-musl.xbps"
-[[ -s "$kernel_file" ]]
-[[ -s "$headers_file" ]]
-grep -Fq 'mock kernel package' "$kernel_file"
-grep -Fq 'mock kernel headers package' "$headers_file"
+for target_arch in x86_64 x86_64-musl; do
+  export XBPS_TARGET_ARCH="$target_arch"
+  bash "$repo_root/maint/build-package.sh" linux7.3 "$void_packages"
+  kernel_file="$dist_dir/linux7.3-${version}_${revision}.${target_arch}.xbps"
+  headers_file="$dist_dir/linux7.3-headers-${version}_${revision}.${target_arch}.xbps"
+  [[ -s "$kernel_file" ]]
+  [[ -s "$headers_file" ]]
+  grep -Fq 'mock kernel package' "$kernel_file"
+  grep -Fq 'mock kernel headers package' "$headers_file"
+done
+
+# The kernel and headers from both ABIs must remain side-by-side.
+for target_arch in x86_64 x86_64-musl; do
+  [[ -s "$dist_dir/linux7.3-${version}_${revision}.${target_arch}.xbps" ]]
+  [[ -s "$dist_dir/linux7.3-headers-${version}_${revision}.${target_arch}.xbps" ]]
+done
 
 echo "shared build helper overlay/bootstrap/artifact tests passed"

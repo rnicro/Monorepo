@@ -17,6 +17,10 @@ distfiles=$(sed -n 's/^distfiles="//p' "$template" | sed 's/"$//')
   echo "expected pkgname=librewolf" >&2
   exit 1
 }
+grep -Fq 'archs="x86_64 x86_64-musl"' "$template" || {
+  echo "LibreWolf must support both x86_64 glibc and musl targets" >&2
+  exit 1
+}
 
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || {
   echo "invalid LibreWolf version: $version" >&2

@@ -1,6 +1,6 @@
 # Maintaining packages
 
-This repository is the source of truth for all nine package recipes. It contains each XBPS template, patch, configuration file, package-specific test, and source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
+This repository is the source of truth for all eight package recipes. It contains each XBPS template, patch, configuration file, package-specific test, and source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
 
 The build still uses the upstream [Void `void-packages` tree](https://github.com/void-linux/void-packages) for `xbps-src`, common build helpers and dependency templates. Each application source is fetched from the official upstream URL recorded in its local package template.
 
@@ -12,12 +12,16 @@ Use the same helper locally and in GitHub Actions:
 git clone https://github.com/rnicro/repo.git
 git clone https://github.com/void-linux/void-packages.git
 cd repo
-bash maint/build-package.sh tofi ../void-packages
+# musl target
+XBPS_TARGET_ARCH=x86_64-musl bash maint/build-package.sh tofi ../void-packages
+
+# glibc target
+XBPS_TARGET_ARCH=x86_64 bash maint/build-package.sh tofi ../void-packages
 ```
 
-Replace `tofi` with `aria2`, `brightnessctl`, `labwc`, `librewolf`, `linux7.3`, `noctalia`, `velotype` or `wlsunset`. The helper validates the package, overlays its complete local directory into Void's `srcpkgs/`, prepares any pinned extra source files, bootstraps `x86_64-musl`, and copies built packages into `dist/`.
+Replace `tofi` with `aria2`, `brightnessctl`, `labwc`, `librewolf`, `linux7.3`, `velotype` or `wlsunset`. Void names the glibc x86_64 target `x86_64` and its musl target `x86_64-musl`. The helper validates the package, overlays its complete local directory into Void's `srcpkgs/`, prepares pinned source inputs, and copies architecture-suffixed packages into `dist/`. Running it once per target keeps both ABI outputs in the same directory.
 
-The host must have the normal tools required by `xbps-src` and a working `xbps-install`. GitHub Actions installs Void's static xbps tools automatically. To build on a non-Void host, use Void's documented [cross-build instructions](https://github.com/void-linux/void-packages#building-packages-natively-for-the-musl-c-library).
+The host must have the normal tools required by `xbps-src` and a working `xbps-install`. GitHub Actions installs Void's static xbps tools automatically. For other host/target combinations, follow Void's current `xbps-src` cross-build guidance.
 
 ## Update a package safely
 
@@ -28,11 +32,11 @@ The host must have the normal tools required by `xbps-src` and a working `xbps-i
 5. Review patches, build dependencies, target flags and package-specific tests.
 6. Run `bash maint/<package>/scripts/test-template.sh`, any focused tests under that package's `maint/` directory, and a complete build with `bash maint/build-package.sh <package> ../void-packages`.
 
-The recipes target `x86_64-musl`. Where `-march=skylake` is set, the result requires an Intel Skylake-compatible or newer CPU. Do not replace target flags with `-march=native`: GitHub's build runner is not the target laptop.
+The recipes target both `x86_64` (glibc) and `x86_64-musl` (musl). Void uses `x86_64`—not `x86_64-glibc`—as its glibc XBPS target. The workflow can build either ABI or both; caches and artifacts are kept separate. Where `-march=skylake` is set, the result requires an Intel Skylake-compatible or newer CPU. Do not replace target flags with `-march=native`: GitHub's build runner is not the target laptop.
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` checks upstream releases and refreshes/downloads binary dependencies during **Validate package sources** on every push, pull request or manual run. Its manual dispatch can build one selected package or all packages in a matrix; selecting `none` runs validation only. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
+`.github/workflows/build.yml` checks upstream releases during validation on every push, pull request or manual run. Manual dispatch selects one package or all packages, plus `glibc`, `musl` or `both`; selecting package `none` runs validation only. ABI-specific preparation jobs refresh the corresponding binary dependency caches before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
 
 The build workflow maintains these caches:
 
@@ -40,7 +44,7 @@ The build workflow maintains these caches:
 - **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` refreshes the build chroot's remote repository indexes with `xbps-install -Sy`, previews upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
 - **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
-- **Shared cache ordering:** the validation job refreshes repository indexes and pre-downloads available binary upgrades into a unique cache snapshot before the package matrix begins. The package matrix is limited to one concurrent job; each job saves another snapshot with the same restore prefix before the next package starts. Keys include the exact Void `master` commit and target architecture.
+- **Shared cache ordering:** a preparation job refreshes repository indexes and pre-downloads binary upgrades separately for each selected ABI. Package builds are serialized so each job saves its additions before the next package restores the same ABI-specific cache prefix. Keys include the exact Void `master` commit and target architecture.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
 
@@ -57,13 +61,13 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 
 ## Check and refresh updates
 
-Run the complete checker from the repository root after cloning the current Void build tree:
+Run the source-version checker from the repository root after cloning the current Void build tree:
 
 ```sh
 bash maint/check-updates.sh ../void-packages
 ```
 
-The script overlays all nine local package templates into the Void tree and runs `xbps-src update-check` for each package. It reports detected upstream version changes; it does not silently edit templates, checksums, source revisions or patches. Review every proposed update, verify the upstream release archive and checksum, then update the template.
+The script overlays all eight local package templates into the Void tree and runs `xbps-src update-check` for each package. It reports detected upstream version changes; it does not silently edit templates, checksums, source revisions or patches. Review every proposed update, verify the upstream release archive and checksum, then update the template.
 
 The binary-cache check is separate from source-version discovery. It runs `xbps-src binary-bootstrap` if required, asks `xbps-src show-var` for the target masterdir and host cache, refreshes only that build root's repositories with `xbps-install -Sy`, and previews available upgrades with `xbps-install -un`. This does not update the host operating system or install updates into the build root.
 
@@ -73,10 +77,10 @@ To pre-download available binary package upgrades into the shared `repocache` wi
 bash maint/check-updates.sh --download-cache ../void-packages
 ```
 
-The build workflow runs this mode during validation before package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
+The build workflow runs this mode in a separate preparation job for each selected ABI before package builds. To run only one side, use `--source-only` or `--cache-only`. See `bash maint/check-updates.sh --help` for supported options.
 
 ## Public package downloads
 
 The manual **Build Void packages** workflow waits for every selected package job to finish, then publishes the `.xbps` files that were uploaded successfully. A failed package does not discard artifacts from other matrix jobs: the workflow remains failed, while the release is marked partial and lists selected packages with no artifact. If no package produces an artifact, no release is created. Each release is a pre-release with a unique build tag and contains the unique `.xbps` package files collected from the per-package build artifacts. Duplicate filenames are included once; conflicting files with the same package filename stop publication instead of silently replacing one another.
 
-Download the files from the repository's **Releases** page. For an installation, use `sudo xbps-install ./package-file.xbps` on a compatible Void Linux `x86_64-musl` system. These are standalone package files, not a signed XBPS repository; dependencies still need to be available from configured Void repositories or supplied as package files. Kernel and headers outputs should be installed together. The publishing job needs `contents: write` permission; other workflow jobs remain read-only.
+Download the files from the repository's **Releases** page. Install each package only on a system with the matching libc ABI: `x86_64` for glibc or `x86_64-musl` for musl. Use `sudo xbps-install ./package-file.xbps` on the compatible Void system. These are standalone package files, not a signed XBPS repository; dependencies still need to be available from configured Void repositories or supplied as package files. Install matching kernel and headers outputs together. The publishing job needs `contents: write` permission; other workflow jobs remain read-only.

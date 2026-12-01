@@ -13,7 +13,7 @@ usage() {
   cat <<'EOF'
 Usage: bash maint/check-updates.sh [options] [void-packages-directory]
 
-Checks upstream releases for all nine package templates and checks binary
+Checks upstream releases for all eight package templates and checks binary
 package upgrades in the xbps-src build root. It never edits templates.
 
 Options:
@@ -24,7 +24,7 @@ Options:
   -h, --help        Show this help.
 
 Environment:
-  XBPS_TARGET_ARCH  Target build architecture (default: x86_64-musl)
+  XBPS_TARGET_ARCH  x86_64 (glibc) or x86_64-musl (default: x86_64-musl)
 
 The cache check operates on void-packages' masterdir and hostdir, not on the
 host operating system. Run as an unprivileged user, as required by xbps-src.
@@ -57,10 +57,13 @@ if [ "$download_cache" = true ] && [ "$check_cache" = false ]; then
   echo "--download-cache requires the binary cache check." >&2
   exit 2
 fi
-if [ "$target_arch" != x86_64-musl ]; then
-  echo "This package collection currently supports x86_64-musl only." >&2
-  exit 1
-fi
+case "$target_arch" in
+  x86_64|x86_64-musl) ;;
+  *)
+    echo "Unsupported target: $target_arch (choose x86_64 for glibc or x86_64-musl for musl)." >&2
+    exit 1
+    ;;
+esac
 if [ -z "$void_packages" ]; then
   void_packages="$repo_root/../void-packages"
 fi
@@ -78,7 +81,7 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-packages="aria2 brightnessctl labwc librewolf linux7.3 noctalia tofi velotype wlsunset"
+packages="aria2 brightnessctl labwc librewolf linux7.3 tofi velotype wlsunset"
 
 if [ "$check_sources" = true ]; then
   echo "== Overlay local package templates =="
