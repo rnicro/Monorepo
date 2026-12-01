@@ -1,6 +1,6 @@
 # Maintaining packages
 
-This repository is the source of truth for all nine package recipes. It contains each XBPS template, patch, configuration file, package-specific test, and source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
+This repository is the source of truth for all ten package recipes. It contains each XBPS template, patch, configuration file, package-specific test, and source-preparation helper. **A build does not clone or read any other `rnicro` package repository.** The required external build inputs remain the upstream Void `void-packages` tree and the source archives specified by each package.
 
 The build still uses the upstream [Void `void-packages` tree](https://github.com/void-linux/void-packages) for `xbps-src`, common build helpers and dependency templates. Each application source is fetched from the official upstream URL recorded in its local package template.
 
@@ -32,7 +32,7 @@ The host must have the normal tools required by `xbps-src` and a working `xbps-i
 5. Review patches, build dependencies, target flags and package-specific tests.
 6. Run `bash maint/<package>/scripts/test-template.sh`, any focused tests under that package's `maint/` directory, and a complete build with `bash maint/build-package.sh <package> ../void-packages`.
 
-The recipes target both `x86_64` (glibc) and `x86_64-musl` (musl). Void uses `x86_64`—not `x86_64-glibc`—as its glibc XBPS target. The workflow can build either ABI or both; caches and artifacts are kept separate. Where `-march=skylake` is set, the result requires an Intel Skylake-compatible or newer CPU. Do not replace target flags with `-march=native`: GitHub's build runner is not the target laptop. C/C++ templates inherit Void's baseline build flags and add `-march=skylake -mtune=skylake -fno-plt`; Meson packages enable LTO where supported. Tofi additionally uses `-Os` because its small launcher prioritizes executable size. LibreWolf keeps its default LTO build with optional PGO, Velotype uses Rust release optimization with `target-cpu=skylake`, and the kernel uses its normal optimized kernel build with target-specific `KCFLAGS`.
+The recipes target both `x86_64` (glibc) and `x86_64-musl` (musl). Void uses `x86_64`—not `x86_64-glibc`—as its glibc XBPS target. The workflow can build either ABI or both; caches and artifacts are kept separate. Where `-march=skylake` is set, the result requires an Intel Skylake-compatible or newer CPU. Do not replace target flags with `-march=native`: GitHub's build runner is not the target laptop. C/C++ templates inherit Void's baseline build flags and add `-march=skylake -mtune=skylake -fno-plt`; dwl uses the wlroots 0.20 ABI and a date-time source version derived from its pinned tar-file commit timestamp (UTC); Meson packages enable LTO where supported. Tofi additionally uses `-Os` because its small launcher prioritizes executable size. LibreWolf keeps its default LTO build with optional PGO, Velotype uses Rust release optimization with `target-cpu=skylake`, and the kernel uses its normal optimized kernel build with target-specific `KCFLAGS`.
 
 ## GitHub Actions and caches
 
@@ -61,7 +61,7 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 
 ## Check binary build dependencies
 
-The dependency-cache check is intentionally separate from upstream source-version discovery. This repository does not automatically run xbps-src update-check for its own packages (aria2, brightnessctl, foot, labwc, LibreWolf, linux7.3, tofi, Velotype or wlsunset). Update those templates deliberately by reviewing upstream releases and verifying source checksums.
+The dependency-cache check is intentionally separate from upstream source-version discovery. This repository does not automatically run xbps-src update-check for its own packages (aria2, brightnessctl, dwl, foot, labwc, LibreWolf, linux7.3, tofi, Velotype or wlsunset). Update those templates deliberately by reviewing upstream releases and verifying source checksums.
 
 The cache checker runs xbps-src binary-bootstrap if required, asks xbps-src show-var for the target masterdir and host cache, refreshes only that build root's repositories with xbps-install -Sy, and previews available binary dependency upgrades with xbps-install -un. This includes toolchain/build dependencies such as GCC; it does not update the host operating system or install upgrades into the build root.
 
