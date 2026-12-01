@@ -1,6 +1,6 @@
 # Template file for 'dwl'
 pkgname=dwl
-version=20261201.102936
+version=0.10_git20261201.102936
 revision=1
 build_style=gnu-makefile
 hostmakedepends="pkg-config wayland-devel wayland-protocols"
@@ -12,14 +12,14 @@ homepage="https://codeberg.org/dwl/dwl"
 distfiles="https://raw.githubusercontent.com/rnico/setup/6c047483507d0cfdb71137a5ae31b8e48f16e531/HOME/dwl.tar"
 checksum=75066d97f97a6d85dd059aa820050eed5e08f2d113c4c2c0a3f699c948398744
 
-# The source snapshot is dated 2026-12-01 10:29:36 UTC.
-# Build for wlroots 0.20 and the target Skylake CPU.
+# Pin the 0.10 development snapshot by its source commit timestamp (UTC).
+# Leave the upstream VERSION fallback intact for the dwl executable.
 archs="x86_64 x86_64-musl"
 lib32disabled=yes
 CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"
 
 do_build() {
-  make ${makejobs} VERSION="${version}" CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
+  make ${makejobs} CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
 }
 
 # The source archive omits the upstream man page and desktop entry.
