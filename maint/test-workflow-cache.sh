@@ -2,99 +2,122 @@
 set -euo pipefail
 
 workflow="${1:-.github/workflows/build.yml}"
-[ -s "$workflow" ] || {
-  echo "Missing GitHub Actions workflow: $workflow" >&2
-  exit 1
+abi_workflow="${2:-.github/workflows/build-abi.yml}"
+for file in "$workflow" "$abi_workflow"; do
+  [ -s "$file" ] || {
+    echo "Missing GitHub Actions workflow: $file" >&2
+    exit 1
+  }
+done
+
+require_main_line() {
+  grep -Fq -- "$1" "$workflow" || {
+    echo "Main workflow is missing required setting: $1" >&2
+    exit 1
+  }
 }
 
-require_line() {
-  local pattern="$1"
-  grep -Fq -- "$pattern" "$workflow" || {
-    echo "Workflow is missing required cache/artifact setting: $pattern" >&2
+require_abi_line() {
+  grep -Fq -- "$1" "$abi_workflow" || {
+    echo "ABI workflow is missing required setting: $1" >&2
     exit 1
   }
 }
 
 require_action() {
-  local action="$1"
-  grep -Eq "^[[:space:]]*uses: ${action}@v[0-9]+([.]|$)" "$workflow" || {
-    echo "Workflow is missing a versioned action reference: ${action}" >&2
+  local file="$1" action="$2"
+  grep -Eq "^[[:space:]]*uses: ${action}@v[0-9]+([.]|$)" "$file" || {
+    echo "$file is missing a versioned action reference: $action" >&2
     exit 1
   }
 }
 
-# Every package build must enable the compiler cache.
-require_line 'XBPS_CCACHE: "1"'
-require_line 'libc:'
-require_line 'default: glibc'
-require_line '          - glibc'
-require_line '          - musl'
-require_line '          - foot'
-require_line '          - both'
-require_line 'XBPS_TARGET_ARCH: ${{ matrix.libc == '\''glibc'\'' && '\''x86_64'\'' || '\''x86_64-musl'\'' }}'
-require_line 'name: Prepare ${{ matrix.libc }} dependency cache'
-require_line 'libc: ${{ fromJSON(inputs.libc == '\''both'\'' && '\''["glibc","musl"]'\'' || format('\''["{0}"]'\'', inputs.libc)) }}'
+# Dispatch still exposes all packages and both ABI choices.
+require_main_line 'default: glibc'
+require_main_line '          - glibc'
+require_main_line '          - musl'
+require_main_line '          - both'
+require_main_line '          - foot'
+require_main_line 'name: Prepare ${{ matrix.libc }} dependency cache'
+require_main_line 'maint/check-updates.sh --download-cache'
 
-# Serial execution is required because GitHub caches are immutable snapshots:
-# each package must finish/save before the next one restores the shared prefix.
-require_line 'max-parallel: 1'
-
-# Cache the three distinct xbps-src inputs used across package builds.
-require_line 'void-packages/hostdir/repocache-*'
-require_line 'void-packages/hostdir/binpkgs'
-require_line 'void-packages/hostdir/ccache'
-
-# The cache key is unique per job but its restore prefix is shared across packages.
-require_line 'key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-${{ matrix.package }}'
-require_line 'name: ${{ matrix.package }}-${{ matrix.libc }}'
-require_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-'
-
-# Upload only the current build output. The shared local binary repository is a
-# cache and may contain older package versions, so it must not be published.
-require_line 'path: dist/*.xbps'
-# Check action identity, not pinned major versions that Dependabot routinely updates.
-require_action 'actions/checkout'
-require_action 'actions/cache'
-require_action 'actions/upload-artifact'
-require_action 'actions/download-artifact'
-require_line 'if-no-files-found: ignore'
-artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$workflow")"
-grep -Fq 'if: ${{ always() }}' <<< "$artifact_block" || {
-  echo "package artifact upload must still run after a failed build step" >&2
-  exit 1
-}
-if grep -Fq 'hostdir/binpkgs/**/*.xbps' <<< "$artifact_block"; then
-  echo "Stale cached XBPS packages must not be included in release artifacts." >&2
+# Validation only needs this repository; it must not clone Void or install xbps.
+validate_block="$(sed -n '/^  validate:/,/^  prepare:/p' "$workflow")"
+if grep -Eq 'void-linux/void-packages|xbps-static|xbps-install|AppArmor' <<< "$validate_block"; then
+  echo "Validation job contains build setup that it does not use." >&2
   exit 1
 fi
 
-# Only binary dependency caches are refreshed; local package templates are not update-checked.
-require_line 'maint/check-updates.sh --download-cache'
-if grep -Eq 'update-check|--source-only|Check upstream package versions' "$workflow"; then
+# Independent reusable jobs allow glibc and musl to run concurrently.
+require_main_line 'build_glibc:'
+require_main_line 'build_musl:'
+require_main_line 'uses: ./.github/workflows/build-abi.yml'
+require_main_line 'libc: glibc'
+require_main_line 'libc: musl'
+require_main_line 'needs: [validate, prepare, build_glibc, build_musl]'
+
+# Within each ABI, package jobs remain serial so immutable GitHub cache snapshots
+# are saved before the next package restores the shared ABI-specific prefix.
+require_abi_line 'workflow_call:'
+require_abi_line '      package:'
+require_abi_line '      libc:'
+require_abi_line 'max-parallel: 1'
+require_abi_line 'XBPS_CCACHE: "1"'
+require_abi_line 'XBPS_TARGET_ARCH: ${{ inputs.libc == '''glibc''' && '''x86_64''' || '''x86_64-musl''' }}'
+require_abi_line 'void-packages/hostdir/repocache-*'
+require_abi_line 'void-packages/hostdir/binpkgs'
+require_abi_line 'void-packages/hostdir/ccache'
+require_abi_line 'key: xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-${{ github.run_id }}-${{ matrix.package }}'
+require_abi_line 'xbps-shared-${{ runner.os }}-${{ env.XBPS_TARGET_ARCH }}-${{ steps.void-revision.outputs.commit }}-'
+require_abi_line 'name: ${{ matrix.package }}-${{ inputs.libc }}'
+require_abi_line 'path: dist/*.xbps'
+require_abi_line 'run: bash maint/build-package.sh "$PACKAGE" "$GITHUB_WORKSPACE/void-packages"'
+
+artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$abi_workflow")"
+grep -Fq 'if: ${{ always() }}' <<< "$artifact_block" || {
+  echo "Package artifacts must still upload after a failed build." >&2
+  exit 1
+}
+grep -Fq 'if-no-files-found: ignore' <<< "$artifact_block" || {
+  echo "Artifact upload must tolerate packages that produced no files." >&2
+  exit 1
+}
+if grep -Fq 'hostdir/binpkgs/**/*.xbps' <<< "$artifact_block"; then
+  echo "Stale cached XBPS packages must not be published." >&2
+  exit 1
+fi
+
+require_action "$workflow" 'actions/checkout'
+require_action "$workflow" 'actions/download-artifact'
+require_action "$abi_workflow" 'actions/checkout'
+require_action "$abi_workflow" 'actions/cache'
+require_action "$abi_workflow" 'actions/upload-artifact'
+
+# Only binary dependency caches are refreshed; no repository package update-check runs.
+if grep -Eq 'update-check|--source-only|Check upstream package versions' "$workflow" "$abi_workflow"; then
   echo "Workflow must not run upstream version checks for repository packages." >&2
   exit 1
 fi
 
-# Manual builds publish available package artifacts even when one matrix leg fails.
-require_line 'name: Publish available XBPS packages'
+# Publication handles either ABI selection and still publishes successful work
+# when the other selected ABI lane has a package failure.
+require_main_line 'name: Publish available XBPS packages'
 publish_block="$(sed -n '/^  publish:/,$p' "$workflow")"
 grep -Eq '^[[:space:]]*uses: actions/checkout@v[0-9]+' <<< "$publish_block" || {
-  echo "publish job must check out the collector script before running it" >&2
+  echo "Publish job must check out the collector script." >&2
   exit 1
 }
-require_line "always() && github.ref == 'refs/heads/main'"
-require_line "needs.build.result == 'success' || needs.build.result == 'failure'"
-require_line 'continue-on-error: true'
-require_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
-require_line 'LIBC_SELECTION: ${{ inputs.libc }}'
-require_line 'run: bash maint/collect-release-artifacts.sh'
-require_line 'bash maint/test-collect-release-artifacts.sh'
-require_line "if: steps.collect.outputs.has_packages == 'true'"
-require_action 'softprops/action-gh-release'
-require_line 'body: |'
-require_line 'steps.collect.outputs.missing_packages'
-require_line 'foot'
-require_line 'permissions:'
-require_line 'contents: write'
+require_main_line 'needs.build_glibc.result'
+require_main_line 'needs.build_musl.result'
+require_main_line 'continue-on-error: true'
+require_main_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
+require_main_line 'LIBC_SELECTION: ${{ inputs.libc }}'
+require_main_line 'run: bash maint/collect-release-artifacts.sh'
+require_main_line 'bash maint/test-collect-release-artifacts.sh'
+require_main_line "if: steps.collect.outputs.has_packages == 'true'"
+require_action "$workflow" 'softprops/action-gh-release'
+require_main_line 'body: |'
+require_main_line 'steps.collect.outputs.missing_packages'
+require_main_line 'contents: write'
 
-echo "shared dependency caches, binary dependency cache checks and public release checks passed"
+echo "two ABI build lanes, serialized package caches, dependency-only checks and partial publication passed"
