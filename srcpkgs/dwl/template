@@ -1,0 +1,31 @@
+# Template file for 'dwl'
+pkgname=dwl
+version=0.9
+revision=1
+build_style=gnu-makefile
+hostmakedepends="pkg-config wayland-devel wayland-protocols"
+makedepends="libinput-devel libxkbcommon-devel libxcb-devel wlroots0.20-devel xcb-util-wm-devel"
+short_desc="Dynamic window manager for Wayland"
+maintainer="rnicro <nocontact@nomail.org>"
+license="GPL-3.0-or-later, MIT, CC0-1.0"
+homepage="https://codeberg.org/dwl/dwl"
+distfiles="https://raw.githubusercontent.com/rnicro/setup/6c047483507d0cfdb71137a5ae31b8e48f16e531/HOME/dwl.tar"
+checksum=75066d97f97a6d85dd059aa820050eed5e08f2d113c4c2c0a3f699c948398744
+
+archs="x86_64 x86_64-musl"
+lib32disabled=yes
+CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"
+
+do_build() {
+  make ${makejobs} CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}"
+}
+
+# The source archive omits the upstream man page and desktop entry.
+do_install() {
+  vbin dwl
+  vinstall "${FILESDIR}/dwl.desktop" 644 usr/share/wayland-sessions
+  vlicense "${FILESDIR}/LICENSE"
+  vlicense "${FILESDIR}/LICENSE.dwm"
+  vlicense "${FILESDIR}/LICENSE.sway"
+  vlicense "${FILESDIR}/LICENSE.tinywl"
+}

@@ -34,6 +34,7 @@ on:
           - all
           - aria2
           - brightnessctl
+          - dwl
           - foot
           - labwc
           - librewolf
@@ -98,7 +99,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for package in aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
+          for package in aria2 brightnessctl dwl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
             echo "::group::$package"
             bash "maint/$package/scripts/test-template.sh"
             echo "::endgroup::"
@@ -118,7 +119,7 @@ jobs:
           bash -n maint/build-package.sh
           bash maint/test-build-package.sh
           bash maint/test-collect-release-artifacts.sh
-          for package in aria2 brightnessctl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
+          for package in aria2 brightnessctl dwl foot labwc librewolf linux7.3 tofi velotype wlsunset; do
             test -s "srcpkgs/$package/template"
           done
           bash maint/test-workflow-cache.sh

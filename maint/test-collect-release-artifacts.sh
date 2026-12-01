@@ -53,4 +53,22 @@ for file in \
   [[ -s "$assets/$file" ]]
 done
 
+# dwl emits one package for each selected ABI.
+mkdir -p "$downloads/dwl-artifact"
+printf 'mock dwl glibc package\n' > "$downloads/dwl-artifact/dwl-20261201.102936_1.x86_64.xbps"
+printf 'mock dwl musl package\n' > "$downloads/dwl-artifact/dwl-20261201.102936_1.x86_64-musl.xbps"
+: > "$output"
+
+PACKAGE_SELECTION=dwl \
+LIBC_SELECTION=both \
+DOWNLOAD_DIR="$downloads" \
+ASSET_DIR="$assets" \
+GITHUB_OUTPUT="$output" \
+  bash "$repo_root/maint/collect-release-artifacts.sh"
+
+grep -Fxq 'built_packages=dwl (glibc) dwl (musl)' "$output"
+grep -Fxq 'missing_packages=' "$output"
+[[ -s "$assets/dwl-20261201.102936_1.x86_64.xbps" ]]
+[[ -s "$assets/dwl-20261201.102936_1.x86_64-musl.xbps" ]]
+
 echo "release artifact classification and subpackage collection tests passed"
