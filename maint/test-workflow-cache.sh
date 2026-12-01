@@ -63,7 +63,7 @@ require_abi_line '      package:'
 require_abi_line '      libc:'
 require_abi_line 'max-parallel: 1'
 require_abi_line 'XBPS_CCACHE: "1"'
-require_abi_line "XBPS_TARGET_ARCH: ${{ inputs.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}"
+require_abi_line "\${{ XBPS_TARGET_ARCH: inputs.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}"
 require_abi_line 'void-packages/hostdir/repocache-*'
 require_abi_line 'void-packages/hostdir/binpkgs'
 require_abi_line 'void-packages/hostdir/ccache'
