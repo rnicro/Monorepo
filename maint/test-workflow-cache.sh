@@ -44,9 +44,14 @@ require_main_line 'PACKAGE_SELECTION: ${{ inputs.package }}'
 require_main_line 'run: bash maint/collect-release-artifacts.sh'
 require_main_line 'needs: [validate, prepare, build_musl]'
 
-# No glibc option, target mapping, or second build lane may return.
-if grep -Eiq 'glibc|build_glibc|inputs\.libc|matrix\.libc|LIBC_SELECTION' "$workflow" "$musl_workflow"; then
-  echo "A glibc build path remains in the workflow." >&2
+# Keep exactly one build lane and no configurable libc selector.
+build_lanes="$(grep -E '^  build_[a-z]+:' "$workflow" || true)"
+[[ "$build_lanes" == '  build_musl:' ]] || {
+  echo "The workflow must contain only the musl build lane." >&2
+  exit 1
+}
+if grep -Eq 'inputs\.libc|matrix\.libc|LIBC_SELECTION' "$workflow" "$musl_workflow"; then
+  echo "A selectable libc path remains in the workflow." >&2
   exit 1
 fi
 
