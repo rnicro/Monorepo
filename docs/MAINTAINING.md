@@ -34,7 +34,7 @@ The recipes target only Void's `x86_64-musl` platform. Manual builds and release
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` validates local templates, prepares binary dependency caches, and dispatches the selected package builds; `.github/workflows/build-abi.yml` runs the musl package matrix. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages; selecting package `none` runs validation only. The preparation job refreshes the musl binary dependency cache before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
+`.github/workflows/build.yml` validates local templates, prepares binary dependency caches, and dispatches the selected package builds; `.github/workflows/build-musl.yml` runs the musl package matrix. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages; selecting package `none` runs validation only. The preparation job refreshes the musl binary dependency cache before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
 
 The musl build workflow maintains these caches:
 
@@ -53,7 +53,7 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 ## What to update when changing the build
 
 - Keep package-specific commands and flags in the package template or its helper.
-- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the musl package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-abi.yml`.
+- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the musl package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-musl.yml`.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
 
