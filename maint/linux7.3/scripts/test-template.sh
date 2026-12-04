@@ -11,7 +11,7 @@ revision="$(sed -n 's/^revision=//p' "$template")"
 [[ "$pkgname" == linux7.3 ]]
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.(rc[0-9]+|[0-9]+)$ ]]
 [[ "$revision" =~ ^[1-9][0-9]*$ ]]
-grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'export KCFLAGS="-march=skylake -mtune=skylake -ffile-prefix-map=$wrksrc=."' "$template"
 grep -Fq 'local makejobs="-j2"' "$template" || {
     echo "kernel compilation must be capped at two parallel jobs to protect objtool memory" >&2
@@ -36,4 +36,4 @@ grep -Fq '87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953' <<< 
 grep -Fq '7a53f55a22c96e36e092bc48b503762825fcb8992c24cae7dc25be5175ead9dc' <<< "$checksums"
 
 sh srcpkgs/linux7.3/files/validate-config.sh srcpkgs/linux7.3/files/x86_64-dotconfig-custom
-echo "linux7.3 x86_64 glibc/musl template and kernel configuration checks passed"
+echo "linux7.3 x86_64-musl template and kernel configuration checks passed"
