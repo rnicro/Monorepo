@@ -8,7 +8,7 @@ not a claim that the packages have already been tested on the physical laptop.
 
 | Component | Detected device | Software implication |
 | --- | --- | --- |
-| CPU | Intel Core i3-6100U, 2.30 GHz (Skylake) | Build targets are `x86_64` (glibc) or `x86_64-musl` (musl), both with Skylake compiler tuning |
+| CPU | Intel Core i3-6100U, 2.30 GHz (Skylake) | Build target is `x86_64-musl` with Skylake compiler tuning |
 | Memory | 4 GiB DDR3-1600 | Keep browser process and cache use modest |
 | Graphics | Intel HD Graphics 520 (Skylake GT2) | Kernel `i915` DRM driver and Mesa userspace |
 | Wi-Fi | Intel Wireless 3165 | Kernel `iwlwifi` / `iwlmvm` modules and firmware |
@@ -38,10 +38,9 @@ The target system has a mechanical SATA HDD and an ext4 root partition, as confi
 - **aria2** is a command-line downloader and has no graphical display or audio
   backend. Its binary is still tuned for the target Skylake CPU.
 
-The recipes support both `x86_64` (glibc) and `x86_64-musl` (musl). Select the
-libc ABI when building; each produces a distinct binary package. Any binary
-using `-march=skylake` requires a Skylake-compatible or newer Intel CPU; it is
-not a generic x86_64 build.
+The recipes target only Void's `x86_64-musl` platform. Any binary using
+`-march=skylake` requires a Skylake-compatible or newer Intel CPU; it is not a
+generic x86_64 build.
 
 ## HDD and ext4 tuning
 
