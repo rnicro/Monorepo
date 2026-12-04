@@ -42,15 +42,6 @@ on:
           - tofi
           - velotype
           - wlsunset
-      libc:
-        description: Select the target C library ABI
-        type: choice
-        required: true
-        default: glibc
-        options:
-          - glibc
-          - musl
-          - both
 
 permissions:
   contents: read
@@ -129,17 +120,13 @@ jobs:
 
 
   prepare:
-    name: Prepare ${{ matrix.libc }} dependency cache
+    name: Prepare musl dependency cache
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
     needs: validate
-    strategy:
-      fail-fast: false
-      matrix:
-        libc: ${{ fromJSON(inputs.libc == 'both' && '["glibc","musl"]' || format('["{0}"]', inputs.libc)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      XBPS_TARGET_ARCH: ${{ matrix.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}
+      XBPS_TARGET_ARCH: x86_64-musl
       XBPS_CCACHE: "1"
     steps:
       - name: Check out package collection
@@ -209,23 +196,13 @@ jobs:
           set -euo pipefail
           bash maint/check-updates.sh --download-cache "$GITHUB_WORKSPACE/void-packages"
 
-  build_glibc:
-    name: Build package matrix (glibc)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' && (inputs.libc == 'glibc' || inputs.libc == 'both') }}
-    needs: [validate, prepare]
-    uses: ./.github/workflows/build-abi.yml
-    with:
-      package: ${{ inputs.package }}
-      libc: glibc
-
   build_musl:
     name: Build package matrix (musl)
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' && (inputs.libc == 'musl' || inputs.libc == 'both') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
     needs: [validate, prepare]
     uses: ./.github/workflows/build-abi.yml
     with:
       package: ${{ inputs.package }}
-      libc: musl
 
   publish:
     name: Publish available XBPS packages
@@ -238,23 +215,9 @@ jobs:
           inputs.package != 'none' &&
           needs.validate.result == 'success' &&
           needs.prepare.result == 'success' &&
-          (
-            (
-              inputs.libc == 'glibc' &&
-              (needs.build_glibc.result == 'success' || needs.build_glibc.result == 'failure')
-            ) ||
-            (
-              inputs.libc == 'musl' &&
-              (needs.build_musl.result == 'success' || needs.build_musl.result == 'failure')
-            ) ||
-            (
-              inputs.libc == 'both' &&
-              (needs.build_glibc.result == 'success' || needs.build_glibc.result == 'failure') &&
-              (needs.build_musl.result == 'success' || needs.build_musl.result == 'failure')
-            )
-          )
+          (needs.build_musl.result == 'success' || needs.build_musl.result == 'failure')
       }}
-    needs: [validate, prepare, build_glibc, build_musl]
+    needs: [validate, prepare, build_musl]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -276,7 +239,6 @@ jobs:
         id: collect
         env:
           PACKAGE_SELECTION: ${{ inputs.package }}
-          LIBC_SELECTION: ${{ inputs.libc }}
           DOWNLOAD_DIR: release-downloads
           ASSET_DIR: release-assets
         run: bash maint/collect-release-artifacts.sh
@@ -289,7 +251,7 @@ jobs:
           name: "Void XBPS packages build ${{ github.run_number }}"
           files: release-assets/*.xbps
           body: |
-            Targets: ${{ inputs.libc == 'glibc' && 'x86_64 (glibc)' || (inputs.libc == 'musl' && 'x86_64-musl' || 'x86_64 (glibc), x86_64-musl') }}
+            Target: x86_64-musl
 
             Packages with artifacts: ${{ steps.collect.outputs.built_packages || 'none' }}
             Selected packages without artifacts: ${{ steps.collect.outputs.missing_packages || 'none' }}
