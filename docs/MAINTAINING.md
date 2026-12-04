@@ -53,7 +53,7 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 ## What to update when changing the build
 
 - Keep package-specific commands and flags in the package template or its helper.
-- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the per-ABI package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-abi.yml`.
+- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the musl package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-abi.yml`.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
 
@@ -69,7 +69,7 @@ To pre-download available binary dependency upgrades into the shared repocache w
 bash maint/check-updates.sh --download-cache ../void-packages
 ```
 
-The build workflow runs this mode in a separate preparation job for each selected ABI before package builds. It does not perform upstream version checks for repository packages.
+The build workflow runs this mode in a separate preparation job for the musl package lane before package builds. It does not perform upstream version checks for repository packages.
 
 ## Public package downloads
 
