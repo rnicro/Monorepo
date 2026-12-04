@@ -19,7 +19,7 @@ ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=aria2 (musl)' "$output"
+grep -Fxq 'built_packages=aria2' "$output"
 grep -Fxq 'missing_packages=' "$output"
 grep -Fxq 'has_packages=true' "$output"
 [[ -s "$assets/aria2-1.37.0_1.x86_64-musl.xbps" ]]
@@ -34,7 +34,7 @@ ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=foot (musl)' "$output"
+grep -Fxq 'built_packages=foot' "$output"
 grep -Fxq 'missing_packages=' "$output"
 [[ -s "$assets/foot-1.28.0_1.x86_64-musl.xbps" ]]
 [[ -s "$assets/foot-terminfo-1.28.0_1.x86_64-musl.xbps" ]]
@@ -48,7 +48,7 @@ ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=dwl (musl)' "$output"
+grep -Fxq 'built_packages=dwl' "$output"
 grep -Fxq 'missing_packages=' "$output"
 [[ -s "$assets/dwl-0.9_1.x86_64-musl.xbps" ]]
 
