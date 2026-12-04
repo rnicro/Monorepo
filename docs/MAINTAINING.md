@@ -34,14 +34,14 @@ The recipes target only Void's `x86_64-musl` platform. Manual builds and release
 
 ## GitHub Actions and caches
 
-`.github/workflows/build.yml` validates local templates, prepares binary dependency caches, and dispatches the selected package builds; `.github/workflows/build-musl.yml` runs the musl package matrix. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages; selecting package `none` runs validation only. The preparation job refreshes the musl binary dependency cache before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
+`.github/workflows/build.yml` is the only Actions workflow. It validates local templates, prepares binary dependency caches, builds the selected `x86_64-musl` packages, and publishes their artifacts. Validation does not clone Void or install xbps tools because its checks are local. Manual dispatch selects one package or all packages; selecting package `none` runs validation only. The preparation job refreshes the musl binary dependency cache before package builds. Successful manual builds publish the compiled `.xbps` files as public GitHub Release pre-releases.
 
-The musl build workflow maintains these caches:
+The workflow maintains these caches:
 
-- **Static xbps tools:** one stable cache key for all packages, at `/opt/xbps`. Only a cache miss downloads and extracts `xbps-static`. Bump the `xbps-static` cache-key version in the shared workflow when intentionally refreshing the cached toolchain.
+- **Static xbps tools:** one stable cache key for all packages, at `/opt/xbps`. Only a cache miss downloads and extracts `xbps-static`. Bump the `xbps-static` cache-key version in `build.yml` when intentionally refreshing the cached toolchain.
 - **Downloaded Void packages:** `hostdir/repocache-*` stores downloaded binary packages used by xbps-src, including compiler/toolchain packages such as GCC. `maint/check-updates.sh` checks only binary dependencies from the configured Void repositories: it refreshes the build chroot's repository indexes with `xbps-install -Sy`, previews available upgrades with `xbps-install -un`, and, when passed `--download-cache`, downloads available upgrades with `xbps-install -uDy` into this cache. It does not run `xbps-src update-check` for this repository's packages. `-Sy` refreshes repository metadata; it does not itself upgrade or download package archives.
 - **Locally built XBPS packages:** `hostdir/binpkgs` stores the repository of locally compiled packages, so package builds can reuse those outputs as dependencies.
-- **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in both the workflow and shared build helper. It reuses compiled C/C++ objects across package builds.
+- **Compiler objects:** `hostdir/ccache` is enabled unconditionally with `XBPS_CCACHE=1` in `build.yml` and the shared build helper. It reuses compiled C/C++ objects across package builds.
 - **Shared cache ordering:** the preparation job refreshes repository indexes and pre-downloads binary upgrades for `x86_64-musl`. Package jobs are serialized, so each job saves its additions before the next package restores the same target-specific cache prefix. Keys include the exact Void `master` commit and target architecture.
 - **Source archives:** cached per package. Velotype's source helper checks the pinned SHA-256 before reusing an archive.
 - **Rust and browser caches:** Velotype uses the Cargo registry cache; LibreWolf's sccache/PGO data is cached separately.
@@ -53,7 +53,7 @@ GitHub Actions caches are an optimization, not a build input. Deleting a cache m
 ## What to update when changing the build
 
 - Keep package-specific commands and flags in the package template or its helper.
-- Keep dispatch, validation and publication in `.github/workflows/build.yml`; keep the musl package matrix, checkout, xbps installation, caching, building and artifact upload in `.github/workflows/build-musl.yml`.
+- Keep dispatch, validation, the package matrix, caching, building and publication in `.github/workflows/build.yml`.
 - Keep package-specific tests close to their package under `maint/<package>/scripts/`.
 - Change the shared build helper and this document together if build steps or cache paths move.
 
