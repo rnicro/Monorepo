@@ -15,7 +15,7 @@ if grep -Eq 'xorg-server-xwayland|xwayland=enabled' "$template"; then
     exit 1
 fi
 grep -Fq -- '-Dsystemd-session=disabled' "$template"
-grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'configure_args="-Doptimization=2 -Db_lto=true' "$template"
 grep -Fq 'CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"' "$template"
 

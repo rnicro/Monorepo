@@ -8,67 +8,48 @@ trap 'rm -rf -- "$tmp"' EXIT
 downloads="$tmp/downloads"
 assets="$tmp/assets"
 output="$tmp/github-output"
-mkdir -p "$downloads/a-different-download-folder"
-printf 'mock aria2 glibc package\n' > "$downloads/a-different-download-folder/aria2-1.37.0_1.x86_64.xbps"
-printf 'wrong ABI must not be selected\n' > "$downloads/a-different-download-folder/aria2-1.37.0_1.x86_64-musl.xbps"
+mkdir -p "$downloads/first-artifact" "$downloads/second-artifact" "$downloads/dwl-artifact"
 : > "$output"
 
-# Reproduce the case where package files exist but the artifact directory label
-# does not match the name assumed by the old release collector.
+# Collect a package from an artifact directory whose name is not significant.
+printf 'mock aria2 musl package\n' > "$downloads/first-artifact/aria2-1.37.0_1.x86_64-musl.xbps"
 PACKAGE_SELECTION=aria2 \
-LIBC_SELECTION=glibc \
 DOWNLOAD_DIR="$downloads" \
 ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=aria2 (glibc)' "$output"
+grep -Fxq 'built_packages=aria2 (musl)' "$output"
 grep -Fxq 'missing_packages=' "$output"
 grep -Fxq 'has_packages=true' "$output"
-[[ -s "$assets/aria2-1.37.0_1.x86_64.xbps" ]]
-[[ ! -e "$assets/aria2-1.37.0_1.x86_64-musl.xbps" ]]
+[[ -s "$assets/aria2-1.37.0_1.x86_64-musl.xbps" ]]
 
-# Foot emits the main binary and a terminfo subpackage for both ABIs.
-mkdir -p "$downloads/second-artifact-name"
-printf 'mock foot executable\n' > "$downloads/second-artifact-name/foot-1.28.0_1.x86_64.xbps"
-printf 'mock foot terminfo\n' > "$downloads/second-artifact-name/foot-terminfo-1.28.0_1.x86_64.xbps"
-printf 'mock foot musl executable\n' > "$downloads/second-artifact-name/foot-1.28.0_1.x86_64-musl.xbps"
-printf 'mock foot musl terminfo\n' > "$downloads/second-artifact-name/foot-terminfo-1.28.0_1.x86_64-musl.xbps"
+# Foot emits the main executable and a terminfo subpackage.
+printf 'mock foot executable\n' > "$downloads/second-artifact/foot-1.28.0_1.x86_64-musl.xbps"
+printf 'mock foot terminfo\n' > "$downloads/second-artifact/foot-terminfo-1.28.0_1.x86_64-musl.xbps"
 : > "$output"
-
 PACKAGE_SELECTION=foot \
-LIBC_SELECTION=both \
 DOWNLOAD_DIR="$downloads" \
 ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=foot (glibc) foot (musl)' "$output"
+grep -Fxq 'built_packages=foot (musl)' "$output"
 grep -Fxq 'missing_packages=' "$output"
-for file in \
-  foot-1.28.0_1.x86_64.xbps \
-  foot-terminfo-1.28.0_1.x86_64.xbps \
-  foot-1.28.0_1.x86_64-musl.xbps \
-  foot-terminfo-1.28.0_1.x86_64-musl.xbps; do
-  [[ -s "$assets/$file" ]]
-done
+[[ -s "$assets/foot-1.28.0_1.x86_64-musl.xbps" ]]
+[[ -s "$assets/foot-terminfo-1.28.0_1.x86_64-musl.xbps" ]]
 
-# dwl emits one package for each selected ABI.
-mkdir -p "$downloads/dwl-artifact"
-printf 'mock dwl glibc package\n' > "$downloads/dwl-artifact/dwl-20261201.102936_1.x86_64.xbps"
-printf 'mock dwl musl package\n' > "$downloads/dwl-artifact/dwl-20261201.102936_1.x86_64-musl.xbps"
+# dwl emits one musl package.
+printf 'mock dwl compositor\n' > "$downloads/dwl-artifact/dwl-0.9_1.x86_64-musl.xbps"
 : > "$output"
-
 PACKAGE_SELECTION=dwl \
-LIBC_SELECTION=both \
 DOWNLOAD_DIR="$downloads" \
 ASSET_DIR="$assets" \
 GITHUB_OUTPUT="$output" \
   bash "$repo_root/maint/collect-release-artifacts.sh"
 
-grep -Fxq 'built_packages=dwl (glibc) dwl (musl)' "$output"
+grep -Fxq 'built_packages=dwl (musl)' "$output"
 grep -Fxq 'missing_packages=' "$output"
-[[ -s "$assets/dwl-20261201.102936_1.x86_64.xbps" ]]
-[[ -s "$assets/dwl-20261201.102936_1.x86_64-musl.xbps" ]]
+[[ -s "$assets/dwl-0.9_1.x86_64-musl.xbps" ]]
 
-echo "release artifact classification and subpackage collection tests passed"
+echo "musl release artifact classification and subpackage collection tests passed"

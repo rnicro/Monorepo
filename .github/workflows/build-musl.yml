@@ -1,4 +1,4 @@
-name: Build packages for one ABI
+name: Build packages for musl
 
 on:
   workflow_call:
@@ -7,31 +7,27 @@ on:
         description: One package or all packages
         required: true
         type: string
-      libc:
-        description: Target C library ABI for this build lane
-        required: true
-        type: string
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build ${{ matrix.package }} (${{ inputs.libc }})
+    name: Build ${{ matrix.package }} (musl)
     if: ${{ inputs.package != 'none' }}
     strategy:
       fail-fast: false
-      # Each job saves the updated shared package cache before the next package restores it.
+      # Each job saves the updated musl package cache before the next package restores it.
       max-parallel: 1
       matrix:
         package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","dwl","foot","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
     concurrency:
-      group: xbps-build-${{ matrix.package }}-${{ inputs.libc }}-${{ github.ref }}
+      group: xbps-build-${{ matrix.package }}-musl-${{ github.ref }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      XBPS_TARGET_ARCH: ${{ inputs.libc == 'glibc' && 'x86_64' || 'x86_64-musl' }}
+      XBPS_TARGET_ARCH: x86_64-musl
       XBPS_CCACHE: "1"
     steps:
       - name: Check out this package collection
@@ -52,7 +48,7 @@ jobs:
         working-directory: void-packages
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # Shared static xbps tools are downloaded once and reused by all packages.
+      # Static xbps tools are downloaded once and reused by all musl package builds.
       - name: Restore shared xbps-static cache
         id: xbps-static-cache
         uses: actions/cache@v6
@@ -143,7 +139,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.package }}-${{ inputs.libc }}
+          name: ${{ matrix.package }}-musl
           path: dist/*.xbps
           if-no-files-found: ignore
           compression-level: 0

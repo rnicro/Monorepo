@@ -36,20 +36,22 @@ chmod +x "$fake_bin/xbps-install"
 export PATH="$fake_bin:$PATH"
 export FAKE_VOID="$void_packages"
 export FAKE_TARGET=x86_64-musl
+export XBPS_TARGET_ARCH=x86_64-musl
 export XBPS_INSTALL_LOG="$tmp/xbps-install.log"
 
-for target in x86_64 x86_64-musl; do
-  export FAKE_TARGET="$target"
-  export XBPS_TARGET_ARCH="$target"
-  : > "$XBPS_INSTALL_LOG"
-  bash "$repo_root/maint/check-updates.sh" "$void_packages"
-  grep -Fq -- '-Sy' "$XBPS_INSTALL_LOG"
-  grep -Fq -- '-un' "$XBPS_INSTALL_LOG"
-  if grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"; then echo "$target dependency check unexpectedly downloaded upgrades" >&2; exit 1; fi
-  : > "$XBPS_INSTALL_LOG"
-  bash "$repo_root/maint/check-updates.sh" --download-cache "$void_packages"
-  grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"
-  [[ ! -e "$void_packages/srcpkgs/linux7.3/template" ]]
-  [[ ! -e "$void_packages/srcpkgs/tofi/template" ]]
-done
-echo "binary dependency-only update checks passed; repository package update-checks are disabled"
+: > "$XBPS_INSTALL_LOG"
+bash "$repo_root/maint/check-updates.sh" "$void_packages"
+grep -Fq -- '-Sy' "$XBPS_INSTALL_LOG"
+grep -Fq -- '-un' "$XBPS_INSTALL_LOG"
+if grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"; then
+  echo "dependency check unexpectedly downloaded upgrades" >&2
+  exit 1
+fi
+
+: > "$XBPS_INSTALL_LOG"
+bash "$repo_root/maint/check-updates.sh" --download-cache "$void_packages"
+grep -Fq -- '-uDy' "$XBPS_INSTALL_LOG"
+[[ ! -e "$void_packages/srcpkgs/linux7.3/template" ]]
+[[ ! -e "$void_packages/srcpkgs/tofi/template" ]]
+
+echo "musl binary dependency-only update checks passed"

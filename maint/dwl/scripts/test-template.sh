@@ -15,7 +15,7 @@ grep -Fxq 'revision=1' "$template"
 grep -Fq 'build_style=gnu-makefile' "$template"
 grep -Fq 'wlroots0.20-devel' "$template"
 grep -Fq 'wayland-protocols' "$template"
-grep -Fq 'archs="x86_64 x86_64-musl"' "$template"
+grep -Fq 'archs="x86_64-musl"' "$template"
 grep -Fq 'CFLAGS+=" -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'make ${makejobs} CFLAGS="${CFLAGS}" LDFLAGS="${LDFLAGS}"' "$template"
 if grep -Eq 'VERSION=|_VERSION|0\.10' "$template"; then

@@ -19,19 +19,15 @@ chmod +x "$fake_bin/xbps-install"
 cat > "$void_packages/xbps-src" <<'XBPS_SRC'
 #!/usr/bin/env bash
 set -euo pipefail
-
 [[ "${XBPS_CCACHE:-}" == "1" ]] || {
   echo "XBPS_CCACHE must be enabled for every package build" >&2
   exit 65
 }
-
-[[ "$1" == "-A" ]] || {
-  echo "expected -A target argument: $*" >&2
+[[ "$1" == "-A" && "$2" == "x86_64-musl" ]] || {
+  echo "build helper did not select x86_64-musl: $*" >&2
   exit 64
 }
-target_arch="$2"
 shift 2
-
 case "$*" in
   "binary-bootstrap")
     mkdir -p hostdir/binpkgs
@@ -45,33 +41,30 @@ case "$*" in
     fi
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/brightnessctl/template")"
-    output="hostdir/binpkgs/brightnessctl-${version}_${revision}.${target_arch}.xbps"
-    printf '%s\n' 'mock package for brightnessctl' > "$output"
+    printf '%s\n' 'mock brightnessctl package' > "hostdir/binpkgs/brightnessctl-${version}_${revision}.x86_64-musl.xbps"
     ;;
   "pkg dwl")
     test -f hostdir/bootstrap-complete
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/dwl/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/dwl/template")"
-    printf '%s\n' 'mock dwl compositor' > "hostdir/binpkgs/dwl-${version}_${revision}.${target_arch}.xbps"
+    printf '%s\n' 'mock dwl compositor' > "hostdir/binpkgs/dwl-${version}_${revision}.x86_64-musl.xbps"
     ;;
   "pkg foot")
     test -f hostdir/bootstrap-complete
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/foot/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/foot/template")"
-    printf '%s\n' 'mock foot executable' > "hostdir/binpkgs/foot-${version}_${revision}.${target_arch}.xbps"
-    printf '%s\n' 'mock foot terminfo data' > "hostdir/binpkgs/foot-terminfo-${version}_${revision}.${target_arch}.xbps"
+    printf '%s\n' 'mock foot executable' > "hostdir/binpkgs/foot-${version}_${revision}.x86_64-musl.xbps"
+    printf '%s\n' 'mock foot terminfo data' > "hostdir/binpkgs/foot-terminfo-${version}_${revision}.x86_64-musl.xbps"
     ;;
   "pkg linux7.3")
     test -f hostdir/bootstrap-complete
     version="$(sed -n 's/^version=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/linux7.3/template")"
     revision="$(sed -n 's/^revision=//p' "$XBPS_TEST_REPO_ROOT/srcpkgs/linux7.3/template")"
-    printf '%s\n' 'mock kernel package' > \
-      "hostdir/binpkgs/linux7.3-${version}_${revision}.${target_arch}.xbps"
-    printf '%s\n' 'mock kernel headers package' > \
-      "hostdir/binpkgs/linux7.3-headers-${version}_${revision}.${target_arch}.xbps"
+    printf '%s\n' 'mock kernel package' > "hostdir/binpkgs/linux7.3-${version}_${revision}.x86_64-musl.xbps"
+    printf '%s\n' 'mock kernel headers package' > "hostdir/binpkgs/linux7.3-headers-${version}_${revision}.x86_64-musl.xbps"
     ;;
   *)
-    echo "unexpected xbps-src arguments: -A $target_arch $*" >&2
+    echo "unexpected xbps-src arguments: $*" >&2
     exit 64
     ;;
 esac
@@ -83,27 +76,22 @@ export XBPS_TARGET_ARCH=x86_64-musl
 export DIST_DIR="$dist_dir"
 export XBPS_TEST_REPO_ROOT="$repo_root"
 
-# Build the same package for both ABIs and verify the architecture suffix.
+# Reject unsupported target architectures before attempting a build.
+if XBPS_TARGET_ARCH=unsupported bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"; then
+  echo "build helper accepted an unsupported target" >&2
+  exit 1
+fi
+
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/brightnessctl/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/brightnessctl/template")"
-for target_arch in x86_64 x86_64-musl; do
-  export XBPS_TARGET_ARCH="$target_arch"
-  bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"
-  brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.${target_arch}.xbps"
-  [[ -s "$void_packages/srcpkgs/brightnessctl/template" ]]
-  [[ -f "$void_packages/hostdir/bootstrap-complete" ]]
-  [[ -s "$brightnessctl_file" ]]
-  grep -Fq 'mock package for brightnessctl' "$brightnessctl_file"
-done
+bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"
+brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.x86_64-musl.xbps"
+[[ -s "$void_packages/srcpkgs/brightnessctl/template" ]]
+[[ -f "$void_packages/hostdir/bootstrap-complete" ]]
+[[ -s "$brightnessctl_file" ]]
+grep -Fq 'mock brightnessctl package' "$brightnessctl_file"
 
-# Building one ABI must not overwrite or delete the other ABI's output.
-[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64.xbps" ]]
-[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64-musl.xbps" ]]
-
-# A failed retry must remove the earlier architecture-specific output.
-target_arch=x86_64-musl
-export XBPS_TARGET_ARCH="$target_arch"
-brightnessctl_file="$dist_dir/brightnessctl-${version}_${revision}.${target_arch}.xbps"
+# A failed retry must remove the earlier musl output.
 printf '%s\n' 'stale package from an earlier run' > "$brightnessctl_file"
 export XBPS_TEST_FAIL_PACKAGE=brightnessctl
 if bash "$repo_root/maint/build-package.sh" brightnessctl "$void_packages"; then
@@ -115,50 +103,30 @@ unset XBPS_TEST_FAIL_PACKAGE
   echo "stale XBPS output survived a failed build attempt" >&2
   exit 1
 }
-[[ -s "$dist_dir/brightnessctl-${version}_${revision}.x86_64.xbps" ]] || {
-  echo "failed musl retry removed the valid glibc output" >&2
-  exit 1
-}
 
-# The custom kernel recipe emits kernel and headers for both libc targets.
+# The custom kernel recipe emits the kernel and headers for musl.
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/linux7.3/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/linux7.3/template")"
-for target_arch in x86_64 x86_64-musl; do
-  export XBPS_TARGET_ARCH="$target_arch"
-  bash "$repo_root/maint/build-package.sh" linux7.3 "$void_packages"
-  kernel_file="$dist_dir/linux7.3-${version}_${revision}.${target_arch}.xbps"
-  headers_file="$dist_dir/linux7.3-headers-${version}_${revision}.${target_arch}.xbps"
-  [[ -s "$kernel_file" ]]
-  [[ -s "$headers_file" ]]
-  grep -Fq 'mock kernel package' "$kernel_file"
-  grep -Fq 'mock kernel headers package' "$headers_file"
-done
+bash "$repo_root/maint/build-package.sh" linux7.3 "$void_packages"
+kernel_file="$dist_dir/linux7.3-${version}_${revision}.x86_64-musl.xbps"
+headers_file="$dist_dir/linux7.3-headers-${version}_${revision}.x86_64-musl.xbps"
+[[ -s "$kernel_file" && -s "$headers_file" ]]
+grep -Fq 'mock kernel package' "$kernel_file"
+grep -Fq 'mock kernel headers package' "$headers_file"
 
-# The kernel and headers from both ABIs must remain side-by-side.
-for target_arch in x86_64 x86_64-musl; do
-  [[ -s "$dist_dir/linux7.3-${version}_${revision}.${target_arch}.xbps" ]]
-  [[ -s "$dist_dir/linux7.3-headers-${version}_${revision}.${target_arch}.xbps" ]]
-done
-
-# Foot emits a second package; the shared helper must copy both for both ABIs.
+# Foot emits a second package; the helper must copy both outputs.
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/foot/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/foot/template")"
-for target_arch in x86_64 x86_64-musl; do
-  export XBPS_TARGET_ARCH="$target_arch"
-  bash "$repo_root/maint/build-package.sh" foot "$void_packages"
-  [[ -s "$dist_dir/foot-${version}_${revision}.${target_arch}.xbps" ]]
-  [[ -s "$dist_dir/foot-terminfo-${version}_${revision}.${target_arch}.xbps" ]]
-done
+bash "$repo_root/maint/build-package.sh" foot "$void_packages"
+[[ -s "$dist_dir/foot-${version}_${revision}.x86_64-musl.xbps" ]]
+[[ -s "$dist_dir/foot-terminfo-${version}_${revision}.x86_64-musl.xbps" ]]
 
-# dwl emits one compositor package for both supported ABIs.
+# dwl emits one compositor package.
 version="$(sed -n 's/^version=//p' "$repo_root/srcpkgs/dwl/template")"
 revision="$(sed -n 's/^revision=//p' "$repo_root/srcpkgs/dwl/template")"
-for target_arch in x86_64 x86_64-musl; do
-  export XBPS_TARGET_ARCH="$target_arch"
-  bash "$repo_root/maint/build-package.sh" dwl "$void_packages"
-  dwl_file="$dist_dir/dwl-${version}_${revision}.${target_arch}.xbps"
-  [[ -s "$dwl_file" ]]
-  grep -Fq 'mock dwl compositor' "$dwl_file"
-done
+bash "$repo_root/maint/build-package.sh" dwl "$void_packages"
+dwl_file="$dist_dir/dwl-${version}_${revision}.x86_64-musl.xbps"
+[[ -s "$dwl_file" ]]
+grep -Fq 'mock dwl compositor' "$dwl_file"
 
-echo "shared build helper overlay/bootstrap/artifact tests passed"
+echo "musl build helper overlay/bootstrap/artifact tests passed"

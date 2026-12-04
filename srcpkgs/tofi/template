@@ -15,8 +15,8 @@ changelog="https://raw.githubusercontent.com/philj56/tofi/master/CHANGELOG.md"
 distfiles="https://github.com/philj56/tofi/archive/refs/tags/v${version}.tar.gz"
 checksum=dd55347b509af786f133def64f3a86f1db258b5e196de80e53d62827bdcc37bc
 
-# This binary is deliberately restricted to the reference CPU family and ABI.
-archs="x86_64 x86_64-musl"
+# This binary is deliberately restricted to the reference CPU and musl ABI.
+archs="x86_64-musl"
 lib32disabled=yes
 
 # Build for Intel Skylake (including the Core i3-6100U), not the CI host CPU.

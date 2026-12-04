@@ -20,7 +20,7 @@ Options:
   -h, --help        Show this help.
 
 Environment:
-  XBPS_TARGET_ARCH  x86_64 (glibc) or x86_64-musl (default: x86_64-musl)
+  XBPS_TARGET_ARCH  x86_64-musl only (default: x86_64-musl)
 
 The check operates on void-packages' masterdir and hostdir, not on the host
 operating system. Run as an unprivileged user, as required by xbps-src.
@@ -41,8 +41,8 @@ while (($#)); do
 done
 
 case "$target_arch" in
-  x86_64|x86_64-musl) ;;
-  *) echo "Unsupported target: $target_arch (choose x86_64 for glibc or x86_64-musl for musl)." >&2; exit 1 ;;
+  x86_64-musl) ;;
+  *) echo "Unsupported target: $target_arch (only x86_64-musl is supported)." >&2; exit 1 ;;
 esac
 if [ -z "$void_packages" ]; then void_packages="$repo_root/../void-packages"; fi
 if [[ "$void_packages" != /* ]]; then
