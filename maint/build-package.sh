@@ -15,7 +15,7 @@ if [[ "$void_packages" != /* ]]; then
 fi
 
 usage() {
-  echo "Usage: XBPS_TARGET_ARCH=x86_64|x86_64-musl bash maint/build-package.sh <package> [void-packages-directory]" >&2
+  echo "Usage: XBPS_TARGET_ARCH=x86_64-musl bash maint/build-package.sh <package> [void-packages-directory]" >&2
   exit 2
 }
 
@@ -25,9 +25,9 @@ case "$package" in
 esac
 
 case "$target_arch" in
-  x86_64|x86_64-musl) ;;
+  x86_64-musl) ;;
   *)
-    echo "Unsupported target: $target_arch (choose x86_64 for glibc or x86_64-musl for musl)." >&2
+    echo "Unsupported target: $target_arch (only x86_64-musl is supported)." >&2
     exit 1
     ;;
 esac
@@ -70,8 +70,7 @@ case "$package" in
     ;;
 esac
 
-# Remove only this target ABI's previous outputs. Keep the other ABI's package
-# files beside them so local "both" builds can share one dist directory.
+# Remove this target's previous outputs before rebuilding.
 mkdir -p -- "$dist_dir"
 rm -f -- "$dist_dir"/"$package"-*."$target_arch".xbps
 
