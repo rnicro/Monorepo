@@ -17,7 +17,7 @@ jobs:
     if: ${{ inputs.package != 'none' }}
     strategy:
       fail-fast: false
-      # Each job saves the updated shared package cache before the next package restores it.
+      # Each job saves the updated musl package cache before the next package restores it.
       max-parallel: 1
       matrix:
         package: ${{ fromJSON(inputs.package == 'all' && '["aria2","brightnessctl","dwl","foot","labwc","librewolf","linux7.3","tofi","velotype","wlsunset"]' || format('["{0}"]', inputs.package)) }}
@@ -48,7 +48,7 @@ jobs:
         working-directory: void-packages
         run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      # Shared static xbps tools are downloaded once and reused by all packages.
+      # Static xbps tools are downloaded once and reused by all musl package builds.
       - name: Restore shared xbps-static cache
         id: xbps-static-cache
         uses: actions/cache@v6
