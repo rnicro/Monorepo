@@ -61,7 +61,7 @@ if grep -Eq 'void-linux/void-packages|xbps-static|xbps-install|AppArmor' <<< "$v
 fi
 
 build_block="$(sed -n '/^  build:/,/^  publish:/p' "$workflow")"
-artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' "$build_block")"
+artifact_block="$(sed -n '/- name: Upload compiled XBPS packages/,/retention-days:/p' <<< "$build_block")"
 grep -Fq 'if: ${{ always() }}' <<< "$artifact_block" || {
   echo "Package artifacts must still upload after a failed build." >&2
   exit 1
