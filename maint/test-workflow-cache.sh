@@ -2,7 +2,7 @@
 set -euo pipefail
 
 workflow="${1:-.github/workflows/build.yml}"
-musl_workflow="${2:-.github/workflows/build-abi.yml}"
+musl_workflow="${2:-.github/workflows/build-musl.yml}"
 for file in "$workflow" "$musl_workflow"; do
   [ -s "$file" ] || {
     echo "Missing GitHub Actions workflow: $file" >&2
