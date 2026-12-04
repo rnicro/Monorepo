@@ -93,7 +93,7 @@ rm -f -- "$dist_dir"/"$package"-*."$target_arch".xbps
 )
 
 # Collect the main package and every subpackage emitted by the same template
-# (for example foot-terminfo and linux7.3-headers) for this exact ABI/revision.
+# (for example foot-terminfo and linux7.3-headers) for this target/revision.
 package_version="$(sed -n 's/^version=//p' "srcpkgs/$package/template")"
 package_revision="$(sed -n 's/^revision=//p' "srcpkgs/$package/template")"
 binpkgs_dir="$void_packages/hostdir/binpkgs"
