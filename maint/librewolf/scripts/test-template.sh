@@ -17,6 +17,22 @@ distfiles=$(sed -n 's/^distfiles="//p' "$template" | sed 's/"$//')
   echo "expected pkgname=librewolf" >&2
   exit 1
 }
+[ "$version" = "161.0.1" ] || {
+  echo "expected LibreWolf version 161.0.1" >&2
+  exit 1
+}
+[ "$revision" = "1" ] || {
+  echo "expected package revision 1" >&2
+  exit 1
+}
+[ "$_rev" = "1" ] || {
+  echo "expected source archive revision 1" >&2
+  exit 1
+}
+[ "$checksum" = "2100e25450eac88c9bd80ac5ef70fd565ecca2f7b43bd8daea81c89cf5bbeb27" ] || {
+  echo "unexpected LibreWolf source checksum" >&2
+  exit 1
+}
 grep -Fq 'export CFLAGS="${CFLAGS:-} -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'export CXXFLAGS="${CXXFLAGS:-} -march=skylake -mtune=skylake -fno-plt"' "$template"
 grep -Fq 'export RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=skylake"' "$template"
