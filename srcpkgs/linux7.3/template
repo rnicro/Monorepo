@@ -22,8 +22,8 @@ checksum="87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953
 
 python_version=3
 
-# The custom x86_64 configuration applies to both glibc and musl targets.
-archs="x86_64 x86_64-musl"
+# The custom kernel configuration targets x86_64-musl.
+archs="x86_64-musl"
 
 nodebug=yes  # -dbg package is generated below manually
 nostrip=yes
