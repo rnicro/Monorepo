@@ -200,7 +200,7 @@ jobs:
     name: Build package matrix (musl)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
     needs: [validate, prepare]
-    uses: ./.github/workflows/build-abi.yml
+    uses: ./.github/workflows/build-musl.yml
     with:
       package: ${{ inputs.package }}
 
