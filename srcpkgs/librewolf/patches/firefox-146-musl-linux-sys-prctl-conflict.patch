@@ -2,7 +2,7 @@ Including both prctl headers conflicts with musl's definition of
 `struct prctl_mm_map`; use musl's sys/prctl.h only.
 --- a/third_party/libwebrtc/rtc_base/platform_thread_types.cc
 +++ b/third_party/libwebrtc/rtc_base/platform_thread_types.cc
-@@ -12,7 +12,6 @@
+@@ -12,6 +12,5 @@
  
  // IWYU pragma: begin_keep
  #if defined(WEBRTC_LINUX)
