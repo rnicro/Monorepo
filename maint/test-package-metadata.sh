@@ -27,8 +27,8 @@ for package in "${packages[@]}"; do
     exit 1
   }
 
-  grep -Fq 'archs="x86_64 x86_64-musl"' "$template" || {
-    echo "$package: template must support both x86_64 glibc and musl targets" >&2
+  grep -Fq 'archs="x86_64-musl"' "$template" || {
+    echo "$package: template must support x86_64-musl only" >&2
     exit 1
   }
 
@@ -70,4 +70,4 @@ package_readme="$(find srcpkgs -mindepth 2 -maxdepth 2 -type f \
   exit 1
 }
 
-echo "all ten package templates support glibc/musl and have valid metadata/checksums"
+echo "all ten package templates target musl and have valid metadata/checksums"
