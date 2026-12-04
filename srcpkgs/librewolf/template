@@ -14,8 +14,8 @@ checksum=81646ff5d0fda58239270ede958bd6655f502b2e3891cc7e9ce95c33629640d3
 
 lib32disabled=yes
 
-# Build separate ABI-compatible packages for Void's glibc and musl x86_64 targets.
-archs="x86_64 x86_64-musl"
+# Build for Void's x86_64-musl target.
+archs="x86_64-musl"
 
 _llvmver=23
 _wasi_llvmver=23
