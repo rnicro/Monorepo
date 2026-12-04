@@ -33,7 +33,7 @@ done < <(find "$download_dir" -type f -name '*.xbps' -print0)
 built_packages=()
 missing_packages=()
 for package in "${expected_packages[@]}"; do
-  label="$package (musl)"
+  label="$package"
   matches=()
 
   for file in "${downloaded_files[@]}"; do
