@@ -197,7 +197,7 @@ jobs:
           bash maint/check-updates.sh --download-cache "$GITHUB_WORKSPACE/void-packages"
 
   build:
-    name: Build ${{ matrix.package }} (musl)
+    name: Build ${{ matrix.package }}
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.package != 'none' }}
     needs: [validate, prepare]
     strategy:
